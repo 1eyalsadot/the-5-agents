@@ -227,7 +227,9 @@ def build(args, wb=None):
     user_tot_u = getattr(args, "user_total_units", None)
     user_tot_m = getattr(args, "user_total_money", None)
     show_bounds = getattr(args, "show_class_bounds", False)
-    cols = dict(sku=args.col_sku, name=args.col_name, item=args.col_item,
+    link_source = getattr(args, "link_source", False)
+    extra_checks = getattr(args, "extra_checks", None) or []
+    cols =dict(sku=args.col_sku, name=args.col_name, item=args.col_item,
                 units=args.col_units, money=args.col_money)
     src_wb, src_ws, data = read_source(args.source, args.sheet, args.header_row, cols,
                                        args.first_row, args.last_row)
@@ -650,8 +652,13 @@ def build(args, wb=None):
         b.cell(r, 1, d["sku"]).font = F_BASE
         b.cell(r, 2, d["name"]).font = F_BASE
         b.cell(r, 3, d["item"]).font = F_BASE
-        c = b.cell(r, 4, d["units"]); style_cell(c, nf=NF_UNITS)
-        c = b.cell(r, 5, d["money"]); style_cell(c, nf=NF_MONEY2)
+        if link_source:
+            # הפניה חיה לגיליון המקור שבאותה חוברת (opt-in, --link-source)
+            c = b.cell(r, 4, f"='{args.sheet}'!{args.col_units}{d['src_row']}"); style_cell(c, font=F_LINK, nf=NF_UNITS)
+            c = b.cell(r, 5, f"='{args.sheet}'!{args.col_money}{d['src_row']}"); style_cell(c, font=F_LINK, nf=NF_MONEY2)
+        else:
+            c = b.cell(r, 4, d["units"]); style_cell(c, nf=NF_UNITS)
+            c = b.cell(r, 5, d["money"]); style_cell(c, nf=NF_MONEY2)
         c = b.cell(r, 6, d["family"]); style_cell(c, font=F_INPUT, fill=FILL_INPUT)
         c = b.cell(r, 7, f"=IF(AND(D{r}>0,E{r}>0),D{r}/Months*12,0)")
         style_cell(c, nf=NF_UNITS)
@@ -1072,6 +1079,8 @@ def build(args, wb=None):
         ]
     if discount is not None:
         checks.append(("הנחה (ברוטו→נטו) בטווח 0% עד 100%", "=AND(Discount>=0,Discount<1)", "TRUE", "General", "bool"))
+    # בדיקות נוספות מהקורא (opt-in, רק דרך args.extra_checks; אותו פורמט: תווית, בפועל, צפוי, nf, op)
+    checks += list(extra_checks)
     CK0 = 4
     # שורות ההפניה B4/B5 (Σ קיים) ו-B15/B16 (Σ חדש) בבדיקת הסה"כ - לוודא שהמיקום תואם
     assert checks[0][0].startswith("Σ תקציב קיים יח'") and checks[11][0].startswith("Σ תקציב חדש יח'")
@@ -1451,6 +1460,8 @@ def make_parser():
     ap.add_argument("--user-total-units", type=float, default=None, help="סה\"כ 2027 יח' מהמשתמש (תצוגה + בדיקה)")
     ap.add_argument("--user-total-money", type=float, default=None, help="סה\"כ 2027 ₪ מהמשתמש (תצוגה + בדיקה)")
     ap.add_argument("--show-class-bounds", action="store_true", help="טבלת גבולות הסיווג בש\"ח בגיליון הפרמטרים")
+    ap.add_argument("--link-source", action="store_true",
+                    help="עמודות D/E בגיליון הבסיס = הפניה לגיליון המקור (רק כשהמקור הוא גיליון באותה חוברת, build(wb=...))")
     return ap
 
 
