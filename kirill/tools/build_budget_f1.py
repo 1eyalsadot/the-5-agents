@@ -229,6 +229,8 @@ def build(args, wb=None):
     show_bounds = getattr(args, "show_class_bounds", False)
     link_source = getattr(args, "link_source", False)
     extra_checks = getattr(args, "extra_checks", None) or []
+    # מספר השורות המוכנות למוצרים חדשים (ותקרת N). ברירת מחדל 50 - בלי הדגל הפלט זהה לגרסה הקודמת.
+    NEW_ROWS = int(getattr(args, "new_rows", None) or globals()["NEW_ROWS"])
     cols =dict(sku=args.col_sku, name=args.col_name, item=args.col_item,
                 units=args.col_units, money=args.col_money)
     src_wb, src_ws, data = read_source(args.source, args.sheet, args.header_row, cols,
@@ -1460,6 +1462,8 @@ def make_parser():
     ap.add_argument("--user-total-units", type=float, default=None, help="סה\"כ 2027 יח' מהמשתמש (תצוגה + בדיקה)")
     ap.add_argument("--user-total-money", type=float, default=None, help="סה\"כ 2027 ₪ מהמשתמש (תצוגה + בדיקה)")
     ap.add_argument("--show-class-bounds", action="store_true", help="טבלת גבולות הסיווג בש\"ח בגיליון הפרמטרים")
+    ap.add_argument("--new-rows", type=int, default=None,
+                    help="מספר השורות המוכנות למוצרים חדשים = תקרת N (ברירת מחדל %d)" % NEW_ROWS)
     ap.add_argument("--link-source", action="store_true",
                     help="עמודות D/E בגיליון הבסיס = הפניה לגיליון המקור (רק כשהמקור הוא גיליון באותה חוברת, build(wb=...))")
     return ap
@@ -1468,8 +1472,9 @@ def make_parser():
 def main():
     ap = make_parser()
     args = ap.parse_args()
-    if not 0 <= args.n <= NEW_ROWS:
-        sys.exit("N חייב להיות בין 0 ל-%d" % NEW_ROWS)
+    nr = args.new_rows or NEW_ROWS
+    if not 0 <= args.n <= nr:
+        sys.exit("N חייב להיות בין 0 ל-%d" % nr)
     info = build(args)
     if not args.no_recalc and os.path.exists(args.recalc):
         res = subprocess.run([sys.executable, args.recalc, args.out, "180"],

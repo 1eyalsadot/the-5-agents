@@ -41,8 +41,9 @@ def style_like(dst, src, nf=None):
         dst.number_format = nf
 
 
-def all_new_a_80(wb, code, fam_last_row):
-    """כל המוצרים החדשים בסיווג A; N = יעד חדש ₪ / (80% × ממוצע ₪ 2027 של משפחת A קיימת)."""
+def all_new_a_80(wb, code, fam_last_row, cap=50):
+    """כל המוצרים החדשים בסיווג A; N = יעד חדש ₪ / (80% × ממוצע ₪ 2027 של משפחת A קיימת).
+    cap = תקרת N (= מספר השורות המוכנות למוצרים חדשים בגיליון התקציב, ברירת מחדל 50)."""
     p = wb["פרמטרים " + code]
     for c, v in (("D18", 1), ("D19", 0), ("D20", 0), ("E18", 1), ("E19", 0), ("E20", 0)):
         p[c] = v
@@ -56,12 +57,12 @@ def all_new_a_80(wb, code, fam_last_row):
     fam = "'משפחות %s'" % code
     avg = ('(SUMIF({f}!$H$4:$H${r},"A",{f}!$P$4:$P${r})/COUNTIF({f}!$H$4:$H${r},"A"))'
            .format(f=fam, r=fam_last_row))
-    p["B52"] = "=MIN(50,MAX(1,ROUND(Target_NewMoney_%s/(%s*%s),0)))" % (code, nm, avg)
+    p["B52"] = "=MIN(%d,MAX(1,ROUND(Target_NewMoney_%s/(%s*%s),0)))" % (cap, code, nm, avg)
     p["B52"].font = copy.copy(p["B55"].font)
     p["B52"].fill = copy.copy(p["B55"].fill)
     p.data_validations.dataValidation = [d for d in p.data_validations.dataValidation if str(d.sqref) != "B52"]
-    p["G52"] = ("מחושב: N = יעד חדש ₪ / (B53 × ממוצע ₪ 2027 של משפחת A קיימת), מעוגל (1 עד 50). "
-                "כל המוצרים החדשים בסיווג A.")
+    p["G52"] = ("מחושב: N = יעד חדש ₪ / (B53 × ממוצע ₪ 2027 של משפחת A קיימת), מעוגל (1 עד %d). "
+                "כל המוצרים החדשים בסיווג A." % cap)
     p["G53"] = ('="משפחה A ממוצעת: "&TEXT(%s,"₪#,##0")&" | יעד למוצר: "&TEXT(%s*%s,"₪#,##0")'
                 '&" | בפועל למוצר: "&TEXT(Target_NewMoney_%s/N_New_%s,"₪#,##0")' % (avg[1:-1], nm, avg, code, code))
     p["G20"] = "%s: כל המוצרים החדשים בסיווג A (D18=E18=100%%); מספרם נקבע אוטומטית בתא B52 לפי B53." % code
