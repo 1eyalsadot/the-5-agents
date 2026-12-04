@@ -194,7 +194,39 @@ def read_source(path, sheet, header_row, cols, first_row=None, last_row=None):
 # ----------------------------------------------------------------------------
 # בנייה
 # ----------------------------------------------------------------------------
-def build(args):
+NAME_TOKEN_RE = re.compile(r'"(?:[^"]|"")*"|[A-Za-z_][A-Za-z0-9_.]*')
+
+
+def suffix_names_in_formula(fx, names, suffix):
+    """מוסיף סיומת לכל Named Range בנוסחה (מחוץ למחרוזות טקסט ומחוץ להפניות גיליון/תא)."""
+    if not suffix or not isinstance(fx, str) or not fx.startswith("="):
+        return fx
+    out, pos = [], 0
+    for m in NAME_TOKEN_RE.finditer(fx):
+        tok = m.group(0)
+        out.append(fx[pos:m.start()])
+        pos = m.end()
+        if tok.startswith('"'):
+            out.append(tok)
+            continue
+        prev = fx[m.start() - 1] if m.start() > 0 else " "
+        nxt = fx[m.end()] if m.end() < len(fx) else " "
+        if tok in names and prev not in ("!", "$", "'") and nxt not in ("(", "!"):
+            out.append(tok + suffix)
+        else:
+            out.append(tok)
+    out.append(fx[pos:])
+    return "".join(out)
+
+
+def build(args, wb=None):
+    """wb=None: יוצר חוברת חדשה ושומר ל-args.out (התנהגות מקורית).
+    wb נתון: מוסיף את 6 הגיליונות לחוברת הקיימת ולא שומר (לשימוש build_budget_multi.py)."""
+    name_suffix = getattr(args, "name_suffix", "") or ""
+    discount = getattr(args, "discount", None)
+    user_tot_u = getattr(args, "user_total_units", None)
+    user_tot_m = getattr(args, "user_total_money", None)
+    show_bounds = getattr(args, "show_class_bounds", False)
     cols = dict(sku=args.col_sku, name=args.col_name, item=args.col_item,
                 units=args.col_units, money=args.col_money)
     src_wb, src_ws, data = read_source(args.source, args.sheet, args.header_row, cols,
@@ -220,7 +252,8 @@ def build(args):
             fam = overrides[str(d["sku"])]
         d["family"] = fam
         d["active"] = d["units"] > 0 and d["money"] > 0
-        d["base_m"] = d["money"] / args.months * 12 if d["active"] else 0.0
+        net = 1 - (discount or 0.0)
+        d["base_m"] = d["money"] * net / args.months * 12 if d["active"] else 0.0
         d["base_u"] = d["units"] / args.months * 12 if d["active"] else 0.0
         if note:
             fam_notes.append((d["sku"], d["item"], fam, note))
@@ -232,6 +265,14 @@ def build(args):
                      % (args.sheet, cu, cm))
         if ctrl_u is None or ctrl_m is None:
             sys.exit("תאי הבקרה ריקים (אין ערך מחושב שמור בקובץ המקור)")
+    elif discount is not None:
+        # סכום ישיר מהמקור (פעילים, עד סוף התקופה, ברוטו); הבקרה המנורמלת מחושבת בנוסחה (Months/Discount)
+        ctrl_u = sum(d["units"] for d in data if d["active"])
+        ctrl_m = sum(d["money"] for d in data if d["active"])
+        ctrl_note = ("סכום ישיר מקובץ המקור (%s, גיליון '%s', עמודות %s/%s, שורות %s-%s): Σ יח'/₪ של שורות פעילות "
+                     "(יח'>0 וגם ₪>0), עד סוף התקופה, ₪ ברוטו לפני הנחה. חושב ע\"י ה-builder ישירות מהמקור."
+                     % (os.path.basename(args.source), args.sheet, args.col_units, args.col_money,
+                        data[0]["src_row"], data[-1]["src_row"]))
     else:
         ctrl_u = sum(d["base_u"] for d in data)
         ctrl_m = sum(d["base_m"] for d in data)
@@ -249,15 +290,20 @@ def build(args):
 
 
     set_sheet_names(args.sheet_suffix or "")
-    wb = openpyxl.Workbook()
-    ws_par = wb.active
-    ws_par.title = SN["par"]
+    own_wb = wb is None
+    if own_wb:
+        wb = openpyxl.Workbook()
+        ws_par = wb.active
+        ws_par.title = SN["par"]
+    else:
+        ws_par = wb.create_sheet(SN["par"])
     ws_base = wb.create_sheet(SN["base"])
     ws_fam = wb.create_sheet(SN["fam"])
     ws_bud = wb.create_sheet(SN["bud"])
     ws_chk = wb.create_sheet(SN["chk"])
     ws_con = wb.create_sheet(SN["con"])
-    for w in wb.worksheets:
+    my_sheets = [ws_par, ws_base, ws_fam, ws_bud, ws_chk, ws_con]
+    for w in my_sheets:
         w.sheet_view.rightToLeft = True
 
     # מיקומים שנדרשים מראש (בסיס + משפחות)
@@ -328,6 +374,12 @@ def build(args):
     input_cell(p, "B4", parse_date(args.calc_date), NF_DATE); name("CalcDate", "B4")
     lab(5, "חודשי נתונים בבסיס", "בסיס שנתי = ערך עד סוף התקופה / חודשי נתונים * 12 (ללא עונתיות)")
     input_cell(p, "B5", args.months, "0"); name("Months", "B5")
+    if discount is not None:
+        lab(6, "הנחה (ברוטו→נטו)",
+            "נתוני המקור לפני הנחה. בסיס ₪ = ₪ × (1-הנחה) / חודשים × 12; יחידות ללא הנחה. 0% = הנתונים כבר נטו.")
+        input_cell(p, "B6", discount, NF_PCT_INPUT,
+                   "הנחה של %s מהמשתמש: נתוני הגיליון '%s' הם לפני הנחה." % (format(discount, ".0%"), args.sheet))
+        name("Discount", "B6")
 
     # ---- יעדים: 4 תאי קלט + תצוגה
     sec(7, "יעדי 2027 - 4 תאי קלט (יעד קיים + יעד חדש); הקיימים נסגרים ליעד בדיוק")
@@ -360,6 +412,20 @@ def build(args):
     note("G9", "קיים: גידול היעד מול בסיס 2026 המנורמל (Σ עמודות G/H בגיליון הבסיס).")
     note("G11", "חדש: אין בסיס 2026 - העמודה D מציגה את התוספת של החדשים כאחוז מבסיס הקיימים (נק' % מתוך הגידול הכולל).")
     note("G13", "סה\"כ 2027 = יעד קיים + יעד חדש; גידול מול בסיס 2026.")
+    if user_tot_u is not None and user_tot_m is not None:
+        hdr_row(p, 8, [None, None, None, None, "סה\"כ 2027 מהמשתמש (תצוגה)", "קיים + חדש = סה\"כ המשתמש?"],
+                height=32)
+        input_cell(p, "E13", user_tot_u, NF_UNITS, "סה\"כ 2027 יחידות כפי שנמסר מהמשתמש (מקור היעדים).")
+        input_cell(p, "E14", user_tot_m, NF_MONEY2, "סה\"כ 2027 ₪ כפי שנמסר מהמשתמש (מקור היעדים).")
+        name("User_TotalUnits", "E13"); name("User_TotalMoney", "E14")
+        calc("F13", "=ABS(Target_TotalUnits-User_TotalUnits)<0.01", "General", F_BOLD)
+        calc("F14", "=ABS(Target_TotalMoney-User_TotalMoney)<0.01", "General", F_BOLD)
+        name("Chk_UserTot_U", "F13"); name("Chk_UserTot_M", "F14")
+        for r_ in (13, 14):
+            p[f"F{r_}"].alignment = Alignment(horizontal="center")
+        okbad("F13:F14", "F13")
+        note("G14", "יעד קיים = בסיס 2026 המדויק (בזמן הבנייה); יעד חדש = סה\"כ המשתמש - יעד קיים. "
+                    "שינוי ידני של אחד מתאי הקלט ישבור את הבדיקה בעמודה F עד שהשני יעודכן.", 26)
 
     # ---- שכבה 1: משפחה
     sec(16, "שכבה 1 - סיווג משפחה A/B/C (לפי ₪ בסיס של כל המשפחה) + פער יחסי (FamSpread) + מוצרים חדשים")
@@ -505,10 +571,22 @@ def build(args):
     input_cell(p, "B52", args.n, "0"); name("N_New", "B52")
 
     sec(54, "בקרה מול המקור")
-    lab(55, "בסיס מנורמל במקור - יחידות", ctrl_note)
-    input_cell(p, "B55", ctrl_u, NF_UNITS, ctrl_note); name("Ctrl_Units", "B55")
-    lab(56, "בסיס מנורמל במקור - ₪", ctrl_note)
-    input_cell(p, "B56", ctrl_m, NF_MONEY2, ctrl_note); name("Ctrl_Money", "B56")
+    if discount is not None and not args.control_cells:
+        p["C54"] = "סכום ישיר מהמקור (פעילים, ברוטו, עד סוף התקופה)"
+        p["C54"].font = F_BOLD
+        lab(55, "בסיס מנורמל מהמקור - יחידות (= C55 / חודשים × 12)")
+        input_cell(p, "C55", ctrl_u, NF_UNITS, ctrl_note); name("Ctrl_RawUnits", "C55")
+        calc("B55", "=Ctrl_RawUnits/Months*12", NF_UNITS); name("Ctrl_Units", "B55")
+        lab(56, "בסיס מנורמל מהמקור - ₪ (= C56 × (1-הנחה) / חודשים × 12)")
+        input_cell(p, "C56", ctrl_m, NF_MONEY2, ctrl_note); name("Ctrl_RawMoney", "C56")
+        calc("B56", "=Ctrl_RawMoney*(1-Discount)/Months*12", NF_MONEY2); name("Ctrl_Money", "B56")
+        note("G55", "בקרה: Σ עמודות G/H בגיליון הבסיס (נוסחה שורה-שורה) מול סכום ישיר מהמקור (עמודה C) "
+                    "שנורמל באותם פרמטרים. נבדק בגיליון הבדיקות.", 26)
+    else:
+        lab(55, "בסיס מנורמל במקור - יחידות", ctrl_note)
+        input_cell(p, "B55", ctrl_u, NF_UNITS, ctrl_note); name("Ctrl_Units", "B55")
+        lab(56, "בסיס מנורמל במקור - ₪", ctrl_note)
+        input_cell(p, "B56", ctrl_m, NF_MONEY2, ctrl_note); name("Ctrl_Money", "B56")
 
     sec(58, "מקרא")
     p["A59"] = "תא קלט / הנחה (ניתן לשינוי)"
@@ -522,6 +600,27 @@ def build(args):
     p["A61"].font = F_NOTE
     for r_ in (59, 60):
         p[f"A{r_}"].font = F_BASE
+    if name_suffix:
+        p["A61"] = p["A61"].value.replace("(Target_ExistMoney", "עם הסיומת '%s' (Target_ExistMoney%s" % (
+            name_suffix, name_suffix))
+
+    if show_bounds:
+        sec(63, "גבולות הסיווג בש\"ח (מחושב מגיליון המשפחות - ₪ בסיס 2026 של המשפחה)")
+        hdr_row(p, 64, ["סיווג משפחה", "₪ המשפחה הגדולה בסיווג", "₪ המשפחה הקטנה בסיווג", "מספר משפחות",
+                        "Σ ₪ בסיס הסיווג"], height=32)
+        for i, k in enumerate("ABC"):
+            r_ = 65 + i
+            c = p[f"A{r_}"]; c.value = k
+            style_cell(c, font=F_BOLD, align=Alignment(horizontal="center"), border=BORDER)
+            calc(f"B{r_}", f'=IF(D{r_}=0,"",_xlfn.MAXIFS({FEe},{FH},"{k}"))', NF_MONEY)
+            calc(f"C{r_}", f'=IF(D{r_}=0,"",_xlfn.MINIFS({FEe},{FH},"{k}"))', NF_MONEY)
+            calc(f"D{r_}", f'=COUNTIF({FH},"{k}")', "0")
+            calc(f"E{r_}", f'=SUMIF({FH},"{k}",{FEe})', NF_MONEY)
+            name(f"Bound_Max_{k}", f"B{r_}"); name(f"Bound_Min_{k}", f"C{r_}")
+        p["G65"] = ('="A: משפחה מ-"&TEXT(Bound_Min_A,"₪#,##0")&" ומעלה | B: "&TEXT(Bound_Min_B,"₪#,##0")'
+                    '&" עד "&TEXT(Bound_Max_B,"₪#,##0")&" | C: עד "&TEXT(Bound_Max_C,"₪#,##0")')
+        p["G65"].font = F_BOLD
+        note("G66", "הסיווג נקבע לפי נתח מצטבר (Fam_Thr), לא לפי סכום קבוע - הגבולות בש\"ח הם תוצאה ומשתנים עם הבסיס/הספים.", 26)
 
     dv_n = DataValidation(type="whole", operator="between", formula1="0",
                           formula2=str(NEW_ROWS), showErrorMessage=True,
@@ -531,7 +630,9 @@ def build(args):
     for nm, ref in NAMES.items():
         parts = ref.split(":")
         absref = ":".join("$%s$%s" % re.match(r"([A-Z]+)(\d+)", x).groups() for x in parts)
-        wb.defined_names[nm] = DefinedName(nm, attr_text=f"{S_PAR}!{absref}")
+        if nm + name_suffix in wb.defined_names:
+            sys.exit("התנגשות Named Range: %s כבר קיים בחוברת" % (nm + name_suffix))
+        wb.defined_names[nm + name_suffix] = DefinedName(nm + name_suffix, attr_text=f"{S_PAR}!{absref}")
 
     # ------------------------------------------------------------------ בסיס 2026
     b = ws_base
@@ -554,7 +655,10 @@ def build(args):
         c = b.cell(r, 6, d["family"]); style_cell(c, font=F_INPUT, fill=FILL_INPUT)
         c = b.cell(r, 7, f"=IF(AND(D{r}>0,E{r}>0),D{r}/Months*12,0)")
         style_cell(c, nf=NF_UNITS)
-        c = b.cell(r, 8, f"=IF(AND(D{r}>0,E{r}>0),E{r}/Months*12,0)")
+        if discount is not None:
+            c = b.cell(r, 8, f"=IF(AND(D{r}>0,E{r}>0),E{r}*(1-Discount)/Months*12,0)")
+        else:
+            c = b.cell(r, 8, f"=IF(AND(D{r}>0,E{r}>0),E{r}/Months*12,0)")
         style_cell(c, nf=NF_MONEY)
     for col, nf in (("D", NF_UNITS), ("E", NF_MONEY), ("G", NF_UNITS), ("H", NF_MONEY)):
         c = b[f"{col}3"]
@@ -562,6 +666,9 @@ def build(args):
         style_cell(c, font=F_BOLD, nf=nf, fill=FILL_TOT)
     b["F3"] = "שורה פעילה = יח'>0 וגם ₪>0"
     b["F3"].font = F_NOTE
+    if discount is not None:
+        b["E4"] = "₪ עד סוף התקופה (ברוטו, לפני הנחה)"
+        b["H4"] = "בסיס 2026 ₪ (שנתי, נטו אחרי הנחה)"
     for col, w in zip("ABCDEFGH", (11, 38, 15, 14, 16, 16, 15, 16)):
         b.column_dimensions[col].width = w
     b.freeze_panes = "D5"
@@ -958,6 +1065,13 @@ def build(args):
         ("ספי משפחה עולים (0 < Fam_Thr_A < Fam_Thr_B <= 100%)", "=Chk_FamThr", "TRUE", "General", "bool"),
         ("ספי מידה עולים (0 < Size_Thr_1 < Size_Thr_2 <= 100%)", "=Chk_SizeThr", "TRUE", "General", "bool"),
     ]
+    if user_tot_u is not None and user_tot_m is not None:
+        checks += [
+            ("יעד קיים + יעד חדש = סה\"כ 2027 מהמשתמש - יח'", "=Target_TotalUnits", "=User_TotalUnits", NF_UNITS, "eq"),
+            ("יעד קיים + יעד חדש = סה\"כ 2027 מהמשתמש - ₪", "=Target_TotalMoney", "=User_TotalMoney", NF_MONEY2, "eq"),
+        ]
+    if discount is not None:
+        checks.append(("הנחה (ברוטו→נטו) בטווח 0% עד 100%", "=AND(Discount>=0,Discount<1)", "TRUE", "General", "bool"))
     CK0 = 4
     # שורות ההפניה B4/B5 (Σ קיים) ו-B15/B16 (Σ חדש) בבדיקת הסה"כ - לוודא שהמיקום תואם
     assert checks[0][0].startswith("Σ תקציב קיים יח'") and checks[11][0].startswith("Σ תקציב חדש יח'")
@@ -1251,6 +1365,9 @@ def build(args):
         "משפחות נגזרו אוטומטית מ-ITEM NO; וריאנטים כמו 45/45B/45C נשארו משפחות נפרדות - לאשר או לאחד (עמודה F "
         "בגיליון '%s' + הרצת ה-builder מחדש)." % SN["base"],
     ]
+    if discount is not None:
+        assumptions.append('="נתוני המקור לפני הנחה: בסיס ₪ = ₪ ברוטו × (1-"&TEXT(Discount,"0%")&") / "&Months&'
+                           '" × 12. היחידות ללא הנחה."')
     for i, a in enumerate(assumptions, 1):
         cn.cell(rr, 1, str(i)).font = F_BASE
         c = cn.cell(rr, 2, a)
@@ -1262,10 +1379,19 @@ def build(args):
         rb = B0 + skus.index(sku)
         b.cell(rb, 6).comment = Comment("גזירת משפחה: %s (ITEM NO: %s)" % (nt, item), "קיריל")
 
-    wb.active = wb.sheetnames.index(SN["bud"])
-    wb.save(args.out)
+    if name_suffix:
+        nameset = set(NAMES)
+        for w in my_sheets:
+            for row in w.iter_rows():
+                for c in row:
+                    if isinstance(c.value, str) and c.value.startswith("="):
+                        c.value = suffix_names_in_formula(c.value, nameset, name_suffix)
 
-    info = dict(out=args.out, sheets=wb.sheetnames, skus=n, families=len(fam_order),
+    if own_wb:
+        wb.active = wb.sheetnames.index(SN["bud"])
+        wb.save(args.out)
+
+    info = dict(out=args.out, sheets=[w.title for w in my_sheets], names=sorted(n + name_suffix for n in NAMES), skus=n, families=len(fam_order),
                 active=sum(1 for d in data if d["active"]),
                 base_units=sum(d["base_u"] for d in data), base_money=sum(d["base_m"] for d in data),
                 rows=dict(sku_first=SKU_FIRST, sku_last=SKU_LAST, new_first=NEW_FIRST,
@@ -1276,7 +1402,7 @@ def build(args):
     return info
 
 
-def main():
+def make_parser():
     ap = argparse.ArgumentParser(description="בונה מודל תקציב 2027 ללקוח (F1: יעד קיים+חדש, Spread+Shift)")
     ap.add_argument("--source", required=True)
     ap.add_argument("--sheet", required=True)
@@ -1318,6 +1444,18 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--recalc", default="/mnt/skills/public/xlsx/scripts/recalc.py")
     ap.add_argument("--no-recalc", action="store_true")
+    # הרחבות (opt-in; בלי הדגלים הפלט זהה לגרסה הקודמת)
+    ap.add_argument("--name-suffix", default="", help='סיומת לכל Named Range, למשל "_BE" (לחוברת מרובת לקוחות)')
+    ap.add_argument("--discount", type=float, default=None,
+                    help="הנחה ברוטו→נטו (למשל 0.09). מוסיף תא Discount; בסיס ₪ = ₪×(1-הנחה)/חודשים×12")
+    ap.add_argument("--user-total-units", type=float, default=None, help="סה\"כ 2027 יח' מהמשתמש (תצוגה + בדיקה)")
+    ap.add_argument("--user-total-money", type=float, default=None, help="סה\"כ 2027 ₪ מהמשתמש (תצוגה + בדיקה)")
+    ap.add_argument("--show-class-bounds", action="store_true", help="טבלת גבולות הסיווג בש\"ח בגיליון הפרמטרים")
+    return ap
+
+
+def main():
+    ap = make_parser()
     args = ap.parse_args()
     if not 0 <= args.n <= NEW_ROWS:
         sys.exit("N חייב להיות בין 0 ל-%d" % NEW_ROWS)
