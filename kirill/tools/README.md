@@ -137,7 +137,7 @@ python3 tools/build_me_unified.py --source me.xlsx --calc-date 04/12/26 --out "o
 
 ```bash
 python3 tools/build_unified_client.py --client PH --source ph2.xlsx --sku-source sp.xlsx \
-    --calc-date 04/12/26 --out "outputs/בתי מרקחת מאוחד PH.xlsx"
+    --calc-date 04/12/26 --out "outputs/תקציב PAR-PHS-ORT.xlsx"
 ```
 
 שינויים opt-in משותפים (בלעדיהם הפלט זהה - נבדק: build_me_unified ו-build_all_sp_be_me, 0 הפרשי ערך/נוסחה):
@@ -154,7 +154,7 @@ python3 tools/build_unified_client.py --client PH --source ph2.xlsx --sku-source
 
 ```bash
 python3 tools/build_unified_client.py --client ORT --source ort.xlsx --new-list np.xlsx \
-    --into "outputs/בתי מרקחת מאוחד PH.xlsx" --calc-date 05/12/26 --out step1.xlsx --no-final-recalc
+    --into "outputs/תקציב PAR-PHS-ORT.xlsx" --calc-date 05/12/26 --out step1.xlsx --no-final-recalc
 python3 tools/build_unified_client.py --client PHS --source ort.xlsx --new-list np.xlsx \
-    --into step1.xlsx --calc-date 05/12/26 --out "outputs/בתי מרקחת מאוחד PH.xlsx"
+    --into step1.xlsx --calc-date 05/12/26 --out "outputs/תקציב PAR-PHS-ORT.xlsx"
 ```

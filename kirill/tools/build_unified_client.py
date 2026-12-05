@@ -15,7 +15,7 @@ build_me_unified.py לא שונה ונשאר ה-builder של "מאוחדת מא�
 
 הלקוחות מוגדרים ב-CLIENTS. דוגמה (בתי מרקחת):
   python3 tools/build_unified_client.py --client PH --source ph2.xlsx --sku-source sp.xlsx \
-      --calc-date 04/12/26 --out "outputs/בתי מרקחת מאוחד PH.xlsx"
+      --calc-date 04/12/26 --out "outputs/תקציב PAR-PHS-ORT.xlsx"
 """
 import argparse
 import copy
