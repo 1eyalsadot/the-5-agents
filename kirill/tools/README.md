@@ -190,3 +190,13 @@ python3 tools/build_unified_client.py --client ONIL --source onil.xlsx --calc-da
 ```
 python3 tools/build_channel_summary.py --dir outputs --out "outputs/2026-12-05-סיכום-תקציב-2027-ערוצים.xlsx"
 ```
+
+### קובץ "סיכום תקציב" (05/12/26)
+
+`build_budget_summary.py`: גיליון 1 = טבלת הסיכום (build_channel_summary); גיליון 2 'A B C חדשים' = איחוד תקציב 2027 של כל משפחה מכל
+21 הערוצים (SP/BE/ME/PH/ORT/PHS/12 מפיצים/CLA/OTH/ONIL), סיווג מאוחד לפי נתח מצטבר של ₪ 2027 (ספים B3/D3), עמודת סיווג מקורי לכל ערוץ;
+אדום = B בערוץ והמאוחד A, או C בערוץ והמאוחד A/B (התא + שורת המשפחה). מוצרים חדשים בבלוק נפרד; משלוחים/לקוחות חדשים - רק בגיליון 1.
+
+```
+python3 tools/build_budget_summary.py --dir outputs --out "outputs/סיכום תקציב.xlsx"
+```
