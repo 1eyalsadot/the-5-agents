@@ -110,8 +110,11 @@ CLIENTS = {
         targets=dict(anchor_total=True, keep_price=True, total_units=5760, total_money=350000,
                      new_units=1319, new_money=69150, exist_units=4441, exist_money=280850,
                      table=dict(exist_units=5220, exist_money=315585, new_units=1319, new_money=69150),
-                     growth_note=("הערת המשתמש: הגידול ב-Other מגיע מלקוחות שלא קיימים היום ואי אפשר לצפות אותם. "
-                                  "לכן הגידול מחולק על הפריטים של 2026 (לפי משפחות ו-ABC), בלי שיוך ללקוח.")),
+                     new_customers=True,
+                     growth_note=("החלטת המשתמש: הגידול ב-Other מגיע מלקוחות שלא קיימים היום ואי אפשר לצפות אותם. "
+                                  "לכן: מוצרים קיימים = רמת 2026 בדיוק (Spread ומקדמי מידה = 0); מוצרים חדשים = הטבלה; "
+                                  "כל השאר עד הסה\"כ (₪350,000, לא יותר) = שורה נפרדת 'לקוחות חדשים (לא מזוהים)', "
+                                  "יח' לפי מחיר ממוצע 2026.")),
         new_pct_a=0.8, new_rows=50,
     ),
 }
@@ -855,6 +858,91 @@ def main():
         if T_.get("growth_note"):
             p["G15"] = T_["growth_note"]
             p["G15"].font = copy.copy(p["G14"].font)
+        if T_.get("new_customers"):
+            # קיים = 2026 בדיוק; לקוחות חדשים (לא מזוהים) = סה"כ - קיים - חדש (שורה 15 בפרמטרים + שורה בגיליון התקציב)
+            p["B10"] = "=C10"
+            p["B9"] = "=C9"
+            p["B10"].comment = cm("החלטת המשתמש: מוצרים קיימים נשארים ברמת 2026 (= בסיס C10).")
+            p["B9"].comment = cm("החלטת המשתמש: מוצרים קיימים נשארים ברמת 2026 (= בסיס C9).")
+            for ref in ("B18", "B19", "B20", "B46", "C46", "D46", "B47", "C47", "D47", "B48", "C48", "D48"):
+                p[ref] = 0
+            p["B18"].comment = cm("OTH: FamSpread = 0 בכל הסיווגים ומקדמי מידה = 0, כך שכל מוצר קיים = 2026 בדיוק (Shift = 0).")
+            p["A15"] = "לקוחות חדשים (לא מזוהים) - B = יח', C = ₪"
+            style_like(p["A15"], p["A14"])
+            p["C15"] = "=E14-Target_ExistMoney_%s-Target_NewMoney_%s" % (code, code)
+            p["B15"] = "=ROUND(C15*C9/C10,0)"
+            style_like(p["C15"], p["B14"], p["B14"].number_format)
+            style_like(p["B15"], p["B13"], p["B13"].number_format)
+            p["C15"].comment = cm("נוסחה: ₪ לקוחות חדשים = סה\"כ 2027 (E14, ₪350,000 - לא יותר) פחות קיים פחות מוצרים חדשים.")
+            p["B15"].comment = cm("נוסחה: יח' לקוחות חדשים = ₪ (C15) / מחיר ממוצע 2026 (C10/C9).")
+            p["D15"] = '=IF(Base_Money_%s=0,"",C15/Base_Money_%s)' % (code, code)
+            style_like(p["D15"], p["D12"], p["D12"].number_format)
+            for nm_, ref in (("NewCust_Units_" + code, "$B$15"), ("NewCust_Money_" + code, "$C$15")):
+                wb.defined_names[nm_] = DefinedName(nm_, attr_text="'פרמטרים %s'!%s" % (code, ref))
+            p["B13"] = "=Target_ExistUnits_%s+Target_NewUnits_%s+NewCust_Units_%s" % (code, code, code)
+            p["B14"] = "=Target_ExistMoney_%s+Target_NewMoney_%s+NewCust_Money_%s" % (code, code, code)
+            p["E13"] = "=B9+B11+B15"
+            p["A13"] = "סה\"כ 2027 - יחידות (קיים + חדש + לקוחות חדשים)"
+            p["A14"] = "סה\"כ 2027 - ₪ (קיים + חדש + לקוחות חדשים)"
+            p["A7"] = "יעדי 2027 - קיים = 2026; חדש = טבלת המשתמש; לקוחות חדשים (לא מזוהים) = סה\"כ (E14) - קיים - חדש"
+            p["G9"] = "קיים = רמת 2026 (החלטת המשתמש): כל מוצר קיים = 2026 בדיוק."
+            p["G13"] = ("סה\"כ יח' בטבלת המשתמש %s; כאן: קיים 2026 + חדש %s + לקוחות חדשים לפי מחיר 2026."
+                        % (fmt(T_["total_units"]), fmt(T_["new_units"])))
+            p["G14"] = ("יעדים: סה\"כ ₪%s (לא יותר); מוצרים חדשים %s יח' / ₪%s (טבלה); קיים = 2026; היתרה = לקוחות חדשים "
+                        "(לא מזוהים). בטבלה המקורית: קיים ₪%s." % (fmt(T_["total_money"]), fmt(T_["new_units"]),
+                                                                   fmt(T_["new_money"]), fmt(TB["exist_money"])))
+            bud = wb["תקציב 2027 " + code]
+            tr = next(r for r in range(bud.max_row, 1, -1) if bud.cell(r, 2).value == 'סה"כ 2027')
+            nr = next(r for r in range(tr, 1, -1) if bud.cell(r, 2).value == "סה\"כ מוצרים חדשים")
+            nl = next(r for r in range(tr, 1, -1) if bud.cell(r, 2).value == "מוצרים חדשים - סיכום")
+            new_last = int(str(bud.cell(nl, 19).value).split(":")[-1].strip(")").lstrip("S"))
+            cr = new_last + 1
+            assert all(bud.cell(cr, c).value in (None, "") for c in range(1, 22)), "שורה %d לא ריקה" % cr
+            bud.cell(cr, 2, "לקוחות חדשים (לא מזוהים) - גידול שאינו משויך למוצר")
+            bud.cell(cr, 19, "=NewCust_Units_%s" % code)
+            bud.cell(cr, 20, "=NewCust_Money_%s" % code)
+            for c in range(1, 22):
+                style_like(bud.cell(cr, c), bud.cell(nr, c), bud.cell(nr, c).number_format)
+            for c in (19, 20):
+                L = GL(c)
+                bud.cell(tr, c).value = "=SUBTOTAL(9,%s5:%s%d)" % (L, L, cr)
+            bud.cell(cr, 2).comment = cm("החלטת המשתמש: הגידול ב-Other מלקוחות שלא קיימים היום - שורה נפרדת, לא מחולק למוצרים. "
+                                         "= פרמטרים B15/C15.")
+            extra_ws = wb["בדיקות " + code]
+            sum_r = next(r for r in range(1, extra_ws.max_row + 1) if extra_ws.cell(r, 1).value == "כל הבדיקות תקינות")
+            sum_style = [copy.copy(extra_ws.cell(sum_r, c)._style) for c in range(1, 5)]
+            for c in range(1, 5):
+                extra_ws.cell(sum_r, c).value = None
+            last = max(r for r in range(1, sum_r) if isinstance(extra_ws.cell(r, 4).value, str)
+                       and str(extra_ws.cell(r, 4).value).startswith("="))
+            first_chk = next(r for r in range(1, sum_r) if isinstance(extra_ws.cell(r, 4).value, str)
+                             and str(extra_ws.cell(r, 4).value).startswith("="))
+            for r in range(1, sum_r):
+                a_ = str(extra_ws.cell(r, 1).value or "")
+                if a_.startswith('שורת סה"כ 2027 ₪ = Σ קיים + Σ חדש'):
+                    extra_ws.cell(r, 3).value += "+NewCust_Money_%s" % code
+                    extra_ws.cell(r, 1).value = a_ + " + לקוחות חדשים"
+                elif a_.startswith("שורת סה\"כ 2027 יח' = Σ קיים + Σ חדש"):
+                    extra_ws.cell(r, 3).value += "+NewCust_Units_%s" % code
+                    extra_ws.cell(r, 1).value = a_ + " + לקוחות חדשים"
+            rows_add = [
+                ("[%s] סה\"כ 2027 ₪ (גיליון התקציב, כולל לקוחות חדשים) = E14 (₪%s)" % (code, fmt(T_["total_money"])),
+                 "='תקציב 2027 %s'!$T$%d" % (code, tr), "='פרמטרים %s'!$E$14" % code),
+                ("[%s] מוצרים קיימים ₪ = 2026" % code, "=Target_ExistMoney_%s" % code, "=Base_Money_%s" % code),
+                ("[%s] מוצרים קיימים יח' = 2026" % code, "=Target_ExistUnits_%s" % code, "=Base_Units_%s" % code),
+                ("[%s] לקוחות חדשים ₪ >= 0 (הסה\"כ לא נחצה)" % code, "=NewCust_Money_%s>=0" % code, "TRUE"),
+            ]
+            for i, (lbl, b_, c_) in enumerate(rows_add):
+                r = last + 1 + i
+                extra_ws.cell(r, 1, lbl); extra_ws.cell(r, 2, b_); extra_ws.cell(r, 3, c_ if c_ != "TRUE" else True)
+                extra_ws.cell(r, 4, "=ABS(B%d-C%d)<0.01" % (r, r) if c_ != "TRUE" else "=B%d=C%d" % (r, r))
+                for c in range(1, 5):
+                    extra_ws.cell(r, c)._style = copy.copy(extra_ws.cell(last, c)._style)
+            sr_ = last + len(rows_add) + 2
+            extra_ws.cell(sr_, 1, "כל הבדיקות תקינות")
+            extra_ws.cell(sr_, 4, "=AND(D%d:D%d)" % (first_chk, last + len(rows_add)))
+            for c in range(1, 5):
+                extra_ws.cell(sr_, c)._style = sum_style[c - 1]
         if not nm_months:
             p["G5"] = ("ללא נרמול: %s = ינואר-נובמבר כמו שהוא (גיליון '%s'), לפי בקשת המשתמש. 12 = הבסיס הוא הסה\"כ כמו שהוא."
                        % (LD, SD))
