@@ -129,7 +129,9 @@ CLIENTS = {
         agg=None,
         # shipping_ytd: משלוחים 2026 עד נובמבר (המשתמש, מהבולם) -> נרמול ×12/11 -> % מסה"כ 2026 -> % × יעד 2027;
         # יורד מהסה"כ (לא מוצרים) ומוצג כשורה תחתונה "הכנסות ממשלוחים". 20% חדש = מתקציב המוצרים.
-        targets=dict(anchor_total=True, keep_price=False, new_share=0.2, total_units=71000, total_money=8000000,
+        # keep_price (המשתמש, 05/12/26): לא לפגוע במחיר בין 2026 ל-2027 - יח' קיים וחדש = ₪ / מחיר ממוצע 2026;
+        # יעד 71,000 יח' נשאר לייחוס בלבד.
+        targets=dict(anchor_total=True, keep_price=True, new_share=0.2, total_units=71000, total_money=8000000,
                      shipping_ytd=464139,
                      new_units=14200, new_money=1600000, exist_units=56800, exist_money=6400000,
                      table=dict(exist_units=56800, exist_money=6400000, new_units=14200, new_money=1600000)),
@@ -694,11 +696,11 @@ def main():
                  % (fmt(T_["total_units"]), fmt(T_["total_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
                     fmt(T_["exist_money"]), fmt(TB["exist_units"]), fmt(TB["exist_money"])))
         if T_.get("new_share"):
-            tnote = ("יעדי 2027 (המשתמש): סה\"כ %s יח' / ₪%s; %d%% לגידול מוצרים חדשים (%s יח' / ₪%s); "
-                     "קיים = סה\"כ פחות חדש (%s יח' / ₪%s)."
-                     % (fmt(T_["total_units"]), fmt(T_["total_money"]), round(T_["new_share"] * 100),
-                        fmt(T_["new_units"]), fmt(T_["new_money"]), fmt(T_["total_units"] - T_["new_units"]),
-                        fmt(T_["exist_money"])))
+            tnote = ("יעדי 2027 (המשתמש): סה\"כ ₪%s%s; %d%% מתקציב המוצרים לגידול מוצרים חדשים; קיים = מוצרים פחות חדש. "
+                     "%s" % (fmt(T_["total_money"]), " כולל הכנסות ממשלוחים (שורה נפרדת)" if T_.get("shipping_ytd") else "",
+                             round(T_["new_share"] * 100),
+                             ("יח' = ₪ / מחיר ממוצע 2026 (לא לפגוע במחיר; יעד מקורי %s יח')." % fmt(T_["total_units"]))
+                             if T_.get("keep_price") else "יח': סה\"כ %s." % fmt(T_["total_units"])))
         extra += [
             (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E14) - ₪", "=Target_TotalMoney",
              "='פרמטרים %s'!$E$14" % code, NFM, "eq") if not T_.get("shipping_ytd") else
@@ -909,19 +911,31 @@ def main():
             p["B9"] = "=E13-Target_NewUnits_%s" % code
             p["E13"] = T_["total_units"]
             style_like(p["E13"], p["B51"], p["B13"].number_format)
+            if T_.get("keep_price"):
+                p["B9"] = "=ROUND(B10*C9/C10,0)"
+                p["B11"] = "=ROUND(B12*C9/C10,0)"
+                p["E13"] = "=B9+B11"
+                style_like(p["E13"], p["B13"], p["B13"].number_format)
             for ref in ("B9", "B11", "B12"):
                 style_like(p[ref], p["B13"], p[ref].number_format)
-            p["B9"].comment = cm("נוסחה: יח' קיים = סה\"כ 2027 יח' (E13) פחות יעד חדש (B11).")
-            p["B11"].comment = cm("נוסחה: יח' חדש = E13 × B15.")
+            if T_.get("keep_price"):
+                p["B9"].comment = cm("נוסחה (המשתמש: לא לפגוע במחיר): יח' קיים = ₪ קיים (B10) / מחיר ממוצע 2026 (C10/C9).")
+                p["B11"].comment = cm("נוסחה (המשתמש: לא לפגוע במחיר): יח' חדש = ₪ חדש (B12) / מחיר ממוצע 2026 (C10/C9).")
+            else:
+                p["B9"].comment = cm("נוסחה: יח' קיים = סה\"כ 2027 יח' (E13) פחות יעד חדש (B11).")
+                p["B11"].comment = cm("נוסחה: יח' חדש = E13 × B15.")
             p["B12"].comment = cm("נוסחה: ₪ חדש = E14 × B15.")
-            p["E13"].comment = cm("קלט: יעד 2027 יח' (המשתמש).")
+            p["E13"].comment = cm("נוסחה: יח' קיים + חדש לפי מחיר 2026 (יעד מקורי %s יח' - לייחוס)." % fmt(T_["total_units"])
+                                  if T_.get("keep_price") else "קלט: יעד 2027 יח' (המשתמש).")
             p["E14"].comment = cm("קלט: יעד 2027 ₪ (המשתמש).")
             p["F13"].comment = cm("תמיד TRUE: יח' קיים מחושב כסה\"כ פחות חדש.")
             p["A7"] = "יעדי 2027 - סה\"כ (E13/E14) = קלט; חדש = B15 × סה\"כ; קיים = סה\"כ - חדש"
             p["E8"] = "סה\"כ 2027 (קלט)"
-            p["G9"] = ('="מחיר ממוצע קיים: 2026 ₪"&TEXT(C10/C9,"0.00")&" -> 2027 ₪"&TEXT(B10/B9,"0.00")&" ("'
-                       '&TEXT(B10/B9/(C10/C9)-1,"+0.0%;-0.0%")&"), לפי יעד היחידות שנתן המשתמש."')
-            p["G13"] = None
+            p["G9"] = ('="מחיר ממוצע: 2026 ₪"&TEXT(C10/C9,"0.00")&" | 2027 קיים ₪"&TEXT(B10/B9,"0.00")&" | 2027 חדש ₪"'
+                       '&TEXT(B12/B11,"0.00")&%s"' % ('" - המחיר לא משתנה (המשתמש), היחידות נגזרות מה-₪.' if T_.get("keep_price")
+                                                    else '" - לפי יעד היחידות שנתן המשתמש.'))
+            p["G13"] = (("יח' 2027 = ₪ / מחיר ממוצע 2026 (המשתמש: לא לפגוע במחיר, להוריד יחידות). היעד המקורי היה %s יח'."
+                         % fmt(T_["total_units"])) if T_.get("keep_price") else None)
             p["G14"] = ("יעדים (המשתמש): סה\"כ 2027 %s יח' / ₪%s; %d%% לגידול מוצרים חדשים (%s יח' / ₪%s); "
                         "קיים = סה\"כ פחות חדש (%s יח' / ₪%s)." % (
                             fmt(T_["total_units"]), fmt(T_["total_money"]), round(T_["new_share"] * 100),
@@ -958,10 +972,10 @@ def main():
             p["F14"] = "=ABS(B14+Ship_2027_%s-E14)<0.01" % code
             p["F8"] = "מוצרים + משלוחים = סה\"כ?"
             p["A14"] = "סה\"כ 2027 מוצרים - ₪ (בלי משלוחים)"
-            p["G14"] = ('="יעדים (המשתמש): סה""כ 2027 %s יח\' / ₪%s כולל משלוחים. משלוחים: "&TEXT(Ship_Pct_%s,"0.0%%")'
+            p["G14"] = ('="יעדים (המשתמש): ₪%s כולל משלוחים (יח\' = לפי מחיר 2026; יעד מקורי %s יח\'). משלוחים: "&TEXT(Ship_Pct_%s,"0.0%%")'
                         '&" מסה""כ 2026 -> ₪"&TEXT(Ship_2027_%s,"#,##0")&"; מוצרים ₪"&TEXT(Products_2027_%s,"#,##0")'
                         '&": %d%% חדש (₪"&TEXT(B12,"#,##0")&"), קיים ₪"&TEXT(B10,"#,##0")&"."'
-                        % (fmt(T_["total_units"]), fmt(T_["total_money"]), code, code, code, round(T_["new_share"] * 100)))
+                        % (fmt(T_["total_money"]), fmt(T_["total_units"]), code, code, code, round(T_["new_share"] * 100)))
             p["A7"] = "יעדי 2027 - סה\"כ (E13/E14) = קלט; משלוחים יורדים מהסה\"כ (שורות למטה); חדש = B15 × מוצרים; קיים = מוצרים - חדש"
             bud = wb["תקציב 2027 " + code]
             tr = next(r for r in range(bud.max_row, 1, -1) if bud.cell(r, 2).value == 'סה"כ 2027')
