@@ -85,6 +85,33 @@ CLIENTS = {
         new_list=dict(sheet="פיזיוטרפיה ", first_row=2, expected_n=15),
         new_pct_a=0.8, new_rows=50,
     ),
+    # כללית / Other (05/12/26): מקור ישיר בלבד. CLA = לקוח אחד, נרמול ×12/11; OTH = הרבה לקוחות - מתעלמים
+    # מפירוט הלקוחות (סכום לפי פריט, כלקוח אחד), ללא נרמול. אין רשימת מוצרים חדשים: כל החדשים A, 80% מ-A קיימת.
+    # anchor_total: סה"כ 2027 (קלט) הוא היעד; יעד חדש מהטבלה; קיים ₪ = סה"כ - חדש;
+    # keep_price: יח' קיים = ₪ קיים / מחיר ממוצע 2026 (המחיר לא עולה, הכמויות עולות - כלל המשתמש מ-PAR-PHS-ORT).
+    "CLA": dict(
+        client="כללית",
+        direct=dict(sheet="112 - Kupat Holim Clalit", label="112", first_row=3, bonus=None, normalize_months=11,
+                    title="112 - קופ\"ח כללית: מכירות ישירות 2026 לפי פריט (NetSuite, ינואר-נובמבר)",
+                    norm_note=("המשתמש ביקש לנרמל את כללית ×12/11: חסר רק דצמבר. "
+                               "ללא ×0.91 (Amount (Net) כבר נטו).")),
+        agg=None,
+        targets=dict(anchor_total=True, keep_price=True, total_units=163032, total_money=3900000,
+                     new_units=10000, new_money=333500, exist_units=153032, exist_money=3566500,
+                     table=dict(exist_units=153032, exist_money=3570466, new_units=10000, new_money=333500)),
+        new_pct_a=0.8, new_rows=50,
+    ),
+    "OTH": dict(
+        client="Other",
+        direct=dict(sheet="Other", label="Other", first_row=3, bonus=None, normalize_months=None,
+                    title="Other - לקוחות שונים (101/104/105/106/109): מכירות 2026 לפי פריט, כל הלקוחות כלקוח אחד (NetSuite, ינואר-נובמבר)",
+                    norm_note="ללא נרמול (כלל המשתמש: רק כללית מנורמלת)."),
+        agg=None,
+        targets=dict(anchor_total=True, keep_price=True, total_units=5760, total_money=350000,
+                     new_units=1319, new_money=69150, exist_units=4441, exist_money=280850,
+                     table=dict(exist_units=5220, exist_money=315585, new_units=1319, new_money=69150)),
+        new_pct_a=0.8, new_rows=50,
+    ),
 }
 
 
@@ -628,6 +655,21 @@ def main():
                  % (fmt(T_["total_units"]), fmt(T_["total_money"]), n_list, fmt(nl_u), fmt(nl_m),
                     fmt(T_["exist_units"]), fmt(T_["exist_money"]), fmt(TB["exist_units"]), fmt(TB["exist_money"]),
                     fmt(TB["new_units"]), fmt(TB["new_money"])))
+    elif T_.get("anchor_total"):
+        TB = T_["table"]
+        T_ = dict(T_, exist_money=round(T_["total_money"] - T_["new_money"], 2),
+                  exist_units=T_["total_units"] - T_["new_units"])  # יח' קיים - זמני; מוחלף בנוסחת מחיר 2026 אחרי הבנייה
+        tnote = ("יעדי 2027 (טבלת המשתמש): סה\"כ %s יח' / ₪%s; חדש %s יח' / ₪%s. כלל המשתמש: קיים ₪ = סה\"כ פחות חדש "
+                 "(₪%s); יח' קיים = ₪ קיים / מחיר ממוצע 2026. בטבלה המקורית: קיים %s / ₪%s."
+                 % (fmt(T_["total_units"]), fmt(T_["total_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
+                    fmt(T_["exist_money"]), fmt(TB["exist_units"]), fmt(TB["exist_money"])))
+        extra += [
+            (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E14) - ₪", "=Target_TotalMoney",
+             "='פרמטרים %s'!$E$14" % code, NFM, "eq"),
+            (P_ + "מחיר ממוצע קיים 2027 = מחיר ממוצע 2026 (±0.5%; יח' קיים = ₪ קיים / מחיר 2026)",
+             "=ABS((Target_ExistMoney/Target_ExistUnits)/('פרמטרים %s'!$C$10/'פרמטרים %s'!$C$9)-1)<0.005" % (code, code),
+             "TRUE", "General", "bool"),
+        ]
     else:
         tnote = ("יעדי 2027 מטבלת המשתמש: קיים %s יח' / ₪%s; חדש %s יח' / ₪%s (סה\"כ בטבלה %s / ₪%s)."
                  % (fmt(T_["exist_units"]), fmt(T_["exist_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
@@ -783,6 +825,35 @@ def main():
                                .format(a=R0 + 2, b=R0 + 3))
         p["A%d" % (R0 + 4)].font = copy.copy(p["G66"].font)
 
+    # ---- סה"כ כעוגן + מחיר 2026 (CLA / OTH)
+    if T_.get("anchor_total"):
+        p["B10"] = "=E14-Target_NewMoney_%s" % code
+        p["B9"] = "=ROUND(B10*C9/C10,0)"
+        p["E13"] = "=B9+B11"
+        for ref in ("B9", "B10"):
+            style_like(p[ref], p["B13"], p[ref].number_format)
+        p["B9"].comment = cm("נוסחה (כלל המשתמש): יח' קיים = ₪ קיים (B10) / מחיר ממוצע 2026 (C10/C9) - המחיר לא עולה, "
+                             "הכמויות עולות. בטבלה המקורית: %s." % fmt(TB["exist_units"]))
+        p["B10"].comment = cm("נוסחה (כלל המשתמש): ₪ קיים = סה\"כ 2027 (E14) פחות יעד חדש (B12). בטבלה המקורית: ₪%s."
+                              % fmt(TB["exist_money"]))
+        p["B11"].comment = cm("קלט: יעד חדש יח' מטבלת המשתמש.")
+        p["B12"].comment = cm("קלט: יעד חדש ₪ מטבלת המשתמש.")
+        p["E14"].comment = cm("קלט: סה\"כ 2027 ₪ מטבלת המשתמש = היעד. ₪ קיים (B10) = E14 - חדש.")
+        p["E13"].comment = cm("נוסחה: יח' קיים (לפי מחיר 2026) + יח' חדש. בטבלת המשתמש: %s." % fmt(T_["total_units"]))
+        p["F14"].comment = cm("תמיד TRUE: ₪ קיים מחושב כסה\"כ פחות חדש. נבדק גם בגיליון הבדיקות.")
+        p["A7"] = "יעדי 2027 - סה\"כ ₪ (E14) ויעד חדש (B11/B12) = קלט מטבלת המשתמש; ₪ קיים = סה\"כ - חדש; יח' קיים = לפי מחיר 2026"
+        p["E8"] = "סה\"כ 2027 (₪ = קלט; יח' = מחושב)"
+        p["G9"] = "יח' קיים = ₪ קיים ÷ מחיר ממוצע 2026 (C10/C9): המחיר הממוצע לא עולה, הכמויות עולות."
+        p["G13"] = ("סה\"כ יח' בטבלת המשתמש %s (קיים %s + חדש %s); כאן יח' קיים לפי מחיר 2026."
+                    % (fmt(T_["total_units"]), fmt(TB["exist_units"]), fmt(TB["new_units"])))
+        p["G14"] = ("יעדים: סה\"כ ₪%s (טבלת המשתמש); חדש %s יח' / ₪%s; קיים = ₪%s (סה\"כ פחות חדש; בטבלה ₪%s, "
+                    "פער ₪%s)." % (fmt(T_["total_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
+                                   fmt(T_["exist_money"]), fmt(TB["exist_money"]),
+                                   fmt(TB["exist_money"] - T_["exist_money"])))
+        if not nm_months:
+            p["G5"] = ("ללא נרמול: %s = ינואר-נובמבר כמו שהוא (גיליון '%s'), לפי בקשת המשתמש. 12 = הבסיס הוא הסה\"כ כמו שהוא."
+                       % (LD, SD))
+
     # ---- מסקנות
     cn = wb["מסקנות " + code]
     if has_agg:
@@ -871,7 +942,8 @@ def main():
         wb._sheets = [wb[s] for s in order]
         new_ws = [wb[s] for s in wb.sheetnames if s not in pre_sheets]
     else:
-        order = [SMG, SD, SG] + [s for s in wb.sheetnames if s not in (SMG, SD, SG)]
+        head = [x for x in (SMG, SD, SG) if x]
+        order = head + [s for s in wb.sheetnames if s not in head]
         wb._sheets = [wb[s] for s in order]
         wb.active = 0
         new_ws = list(wb)

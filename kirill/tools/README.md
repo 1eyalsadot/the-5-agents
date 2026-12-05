@@ -158,3 +158,14 @@ python3 tools/build_unified_client.py --client ORT --source ort.xlsx --new-list 
 python3 tools/build_unified_client.py --client PHS --source ort.xlsx --new-list np.xlsx \
     --into step1.xlsx --calc-date 05/12/26 --out "outputs/תקציב PAR-PHS-ORT.xlsx"
 ```
+
+### כללית + Other - קובץ "CLA-OTH תקציב" (05/12/26)
+
+ב-`CLIENTS` נוספו `CLA` (גיליון "112 - Kupat Holim Clalit", נרמול ×12/11) ו-`OTH` (גיליון "Other": כל הלקוחות כלקוח אחד - סכום לפי פריט, ללא נרמול).
+מצב `anchor_total` + `keep_price`: סה"כ ₪ 2027 = קלט (E14), יעד חדש = קלט מהטבלה, ₪ קיים = סה"כ - חדש,
+יח' קיים = ₪ קיים / מחיר ממוצע 2026 (`=ROUND(B10*C9/C10,0)`). מוצרים חדשים: כולם A, 80% ממשפחה A קיימת (N מחושב).
+
+```
+python3 tools/build_unified_client.py --client CLA --source cla.xlsx --calc-date 05/12/26 --out step1.xlsx --no-final-recalc
+python3 tools/build_unified_client.py --client OTH --source cla.xlsx --into step1.xlsx --calc-date 05/12/26 --out "outputs/CLA-OTH תקציב.xlsx"
+```
