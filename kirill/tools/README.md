@@ -181,3 +181,12 @@ python3 tools/build_unified_client.py --client OTH --source cla.xlsx --into step
 ```
 python3 tools/build_unified_client.py --client ONIL --source onil.xlsx --calc-date 05/12/26 --out "outputs/ONIL תקציב.xlsx"
 ```
+
+### טבלת סיכום ערוצים 2027 (05/12/26)
+
+`build_channel_summary.py` קורא את הערכים המחושבים מ-5 הקבצים הסופיים ובונה טבלה אחת: לכל ערוץ (DIS - גם לכל מפיץ, מקופל)
+יח'/₪ לפי משפחות A/B/C קיימות, מוצרים חדשים, שורה נוספת (OTH לקוחות חדשים, ONIL משלוחים), סה"כ מול יעד ₪ של הלקוח, פער ו"סוגר?".
+
+```
+python3 tools/build_channel_summary.py --dir outputs --out "outputs/2026-12-05-סיכום-תקציב-2027-ערוצים.xlsx"
+```
