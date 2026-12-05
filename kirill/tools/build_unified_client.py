@@ -117,6 +117,20 @@ CLIENTS = {
                                   "יח' לפי מחיר ממוצע 2026.")),
         new_pct_a=0.8, new_rows=50,
     ),
+    # אתר אונליין (05/12/26): קובץ נפרד "ONIL תקציב". יעד 2027 = 71,000 יח' / ₪8,000,000 (קלט E13/E14);
+    # 20% מהיעד (יח' ו-₪) לגידול מוצרים חדשים (תא קלט B15); קיים = סה"כ - חדש; נרמול ×12/11.
+    "ONIL": dict(
+        client="אתר אונליין",
+        direct=dict(sheet="114 - IL online", label="114", first_row=3, bonus=None, normalize_months=11,
+                    title="114 - אתר אונליין (IL online): מכירות 2026 לפי פריט (NetSuite, ינואר-נובמבר)",
+                    norm_note=("המשתמש ביקש לנרמל את מכר 2026 ×12/11 כבסיס להשוואה (חסר רק דצמבר). "
+                               "ללא ×0.91 (Amount (Net) כבר נטו).")),
+        agg=None,
+        targets=dict(anchor_total=True, keep_price=False, new_share=0.2, total_units=71000, total_money=8000000,
+                     new_units=14200, new_money=1600000, exist_units=56800, exist_money=6400000,
+                     table=dict(exist_units=56800, exist_money=6400000, new_units=14200, new_money=1600000)),
+        new_pct_a=0.8, new_rows=50,
+    ),
 }
 
 
@@ -668,13 +682,26 @@ def main():
                  "(₪%s); יח' קיים = ₪ קיים / מחיר ממוצע 2026. בטבלה המקורית: קיים %s / ₪%s."
                  % (fmt(T_["total_units"]), fmt(T_["total_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
                     fmt(T_["exist_money"]), fmt(TB["exist_units"]), fmt(TB["exist_money"])))
+        if T_.get("new_share"):
+            tnote = ("יעדי 2027 (המשתמש): סה\"כ %s יח' / ₪%s; %d%% לגידול מוצרים חדשים (%s יח' / ₪%s); "
+                     "קיים = סה\"כ פחות חדש (%s יח' / ₪%s)."
+                     % (fmt(T_["total_units"]), fmt(T_["total_money"]), round(T_["new_share"] * 100),
+                        fmt(T_["new_units"]), fmt(T_["new_money"]), fmt(T_["total_units"] - T_["new_units"]),
+                        fmt(T_["exist_money"])))
         extra += [
             (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E14) - ₪", "=Target_TotalMoney",
              "='פרמטרים %s'!$E$14" % code, NFM, "eq"),
+        ] + ([
             (P_ + "מחיר ממוצע קיים 2027 = מחיר ממוצע 2026 (±0.5%; יח' קיים = ₪ קיים / מחיר 2026)",
              "=ABS((Target_ExistMoney/Target_ExistUnits)/('פרמטרים %s'!$C$10/'פרמטרים %s'!$C$9)-1)<0.005" % (code, code),
              "TRUE", "General", "bool"),
-        ]
+        ] if T_.get("keep_price") else [
+            (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E13) - יח'", "=Target_TotalUnits",
+             "='פרמטרים %s'!$E$13" % code, NFU, "eq"),
+        ]) + ([
+            (P_ + "יעד חדש = %d%% מסה\"כ 2027 (פרמטרים B15) - ₪" % round(T_["new_share"] * 100), "=Target_NewMoney",
+             "='פרמטרים %s'!$E$14*'פרמטרים %s'!$B$15" % (code, code), NFM, "eq"),
+        ] if T_.get("new_share") else [])
     else:
         tnote = ("יעדי 2027 מטבלת המשתמש: קיים %s יח' / ₪%s; חדש %s יח' / ₪%s (סה\"כ בטבלה %s / ₪%s)."
                  % (fmt(T_["exist_units"]), fmt(T_["exist_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
@@ -855,6 +882,36 @@ def main():
                     "פער ₪%s)." % (fmt(T_["total_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
                                    fmt(T_["exist_money"]), fmt(TB["exist_money"]),
                                    fmt(TB["exist_money"] - T_["exist_money"])))
+        if T_.get("new_share"):
+            # יעד חדש = % מהסה"כ (קלט B15); יח' קיים = סה"כ יח' (קלט E13) - חדש (בלי כלל מחיר 2026: המשתמש נתן יעד יח')
+            p["A15"] = "% מיעד 2027 לגידול מוצרים חדשים (יח' ו-₪)"
+            style_like(p["A15"], p["A14"])
+            p["B15"] = T_["new_share"]
+            style_like(p["B15"], p["B51"], "0%")
+            p["B15"].comment = cm("קלט (המשתמש): %d%% מהיעד נשמרים לגידול מוצרים חדשים." % round(T_["new_share"] * 100))
+            wb.defined_names["NewShare_" + code] = DefinedName("NewShare_" + code, attr_text="'פרמטרים %s'!$B$15" % code)
+            p["B11"] = "=ROUND(E13*B15,0)"
+            p["B12"] = "=E14*B15"
+            p["B9"] = "=E13-Target_NewUnits_%s" % code
+            p["E13"] = T_["total_units"]
+            style_like(p["E13"], p["B51"], p["B13"].number_format)
+            for ref in ("B9", "B11", "B12"):
+                style_like(p[ref], p["B13"], p[ref].number_format)
+            p["B9"].comment = cm("נוסחה: יח' קיים = סה\"כ 2027 יח' (E13) פחות יעד חדש (B11).")
+            p["B11"].comment = cm("נוסחה: יח' חדש = E13 × B15.")
+            p["B12"].comment = cm("נוסחה: ₪ חדש = E14 × B15.")
+            p["E13"].comment = cm("קלט: יעד 2027 יח' (המשתמש).")
+            p["E14"].comment = cm("קלט: יעד 2027 ₪ (המשתמש).")
+            p["F13"].comment = cm("תמיד TRUE: יח' קיים מחושב כסה\"כ פחות חדש.")
+            p["A7"] = "יעדי 2027 - סה\"כ (E13/E14) = קלט; חדש = B15 × סה\"כ; קיים = סה\"כ - חדש"
+            p["E8"] = "סה\"כ 2027 (קלט)"
+            p["G9"] = ('="מחיר ממוצע קיים: 2026 ₪"&TEXT(C10/C9,"0.00")&" -> 2027 ₪"&TEXT(B10/B9,"0.00")&" ("'
+                       '&TEXT(B10/B9/(C10/C9)-1,"+0.0%;-0.0%")&"), לפי יעד היחידות שנתן המשתמש."')
+            p["G13"] = None
+            p["G14"] = ("יעדים (המשתמש): סה\"כ 2027 %s יח' / ₪%s; %d%% לגידול מוצרים חדשים (%s יח' / ₪%s); "
+                        "קיים = סה\"כ פחות חדש (%s יח' / ₪%s)." % (
+                            fmt(T_["total_units"]), fmt(T_["total_money"]), round(T_["new_share"] * 100),
+                            fmt(T_["new_units"]), fmt(T_["new_money"]), fmt(T_["exist_units"]), fmt(T_["exist_money"])))
         if T_.get("growth_note"):
             p["G15"] = T_["growth_note"]
             p["G15"].font = copy.copy(p["G14"].font)

@@ -170,3 +170,12 @@ OTH: `new_customers` - קיים = 2026 בדיוק (Spread ומקדמי מידה 
 python3 tools/build_unified_client.py --client CLA --source cla.xlsx --calc-date 05/12/26 --out step1.xlsx --no-final-recalc
 python3 tools/build_unified_client.py --client OTH --source cla.xlsx --into step1.xlsx --calc-date 05/12/26 --out "outputs/CLA-OTH תקציב.xlsx"
 ```
+
+### אתר אונליין - קובץ "ONIL תקציב" (05/12/26)
+
+`CLIENTS["ONIL"]`: גיליון "114 - IL online", נרמול ×12/11. יעד 2027 = 71,000 יח' / ₪8,000,000 (E13/E14 קלט);
+`new_share` = 20% (B15 קלט) -> חדש = E13/E14 × B15, קיים = סה"כ - חדש. מוצרים חדשים: כולם A, 80% ממשפחה A קיימת.
+
+```
+python3 tools/build_unified_client.py --client ONIL --source onil.xlsx --calc-date 05/12/26 --out "outputs/ONIL תקציב.xlsx"
+```
