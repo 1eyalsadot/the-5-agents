@@ -109,7 +109,9 @@ CLIENTS = {
         agg=None,
         targets=dict(anchor_total=True, keep_price=True, total_units=5760, total_money=350000,
                      new_units=1319, new_money=69150, exist_units=4441, exist_money=280850,
-                     table=dict(exist_units=5220, exist_money=315585, new_units=1319, new_money=69150)),
+                     table=dict(exist_units=5220, exist_money=315585, new_units=1319, new_money=69150),
+                     growth_note=("הערת המשתמש: הגידול ב-Other מגיע מלקוחות שלא קיימים היום ואי אפשר לצפות אותם. "
+                                  "לכן הגידול מחולק על הפריטים של 2026 (לפי משפחות ו-ABC), בלי שיוך ללקוח.")),
         new_pct_a=0.8, new_rows=50,
     ),
 }
@@ -850,6 +852,9 @@ def main():
                     "פער ₪%s)." % (fmt(T_["total_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
                                    fmt(T_["exist_money"]), fmt(TB["exist_money"]),
                                    fmt(TB["exist_money"] - T_["exist_money"])))
+        if T_.get("growth_note"):
+            p["G15"] = T_["growth_note"]
+            p["G15"].font = copy.copy(p["G14"].font)
         if not nm_months:
             p["G5"] = ("ללא נרמול: %s = ינואר-נובמבר כמו שהוא (גיליון '%s'), לפי בקשת המשתמש. 12 = הבסיס הוא הסה\"כ כמו שהוא."
                        % (LD, SD))
