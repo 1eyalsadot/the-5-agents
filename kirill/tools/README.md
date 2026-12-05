@@ -143,3 +143,18 @@ python3 tools/build_unified_client.py --client PH --source ph2.xlsx --sku-source
 שינויים opt-in משותפים (בלעדיהם הפלט זהה - נבדק: build_me_unified ו-build_all_sp_be_me, 0 הפרשי ערך/נוסחה):
 - `build_budget_f1.py --new-rows N` (או `args.new_rows`): מספר השורות המוכנות למוצרים חדשים = תקרת N (ברירת מחדל 50).
 - `build_all_sp_be_me.all_new_a_80(..., cap=50)`: תקרת N בנוסחת B52.
+
+### ערוצים עם מקור ישיר בלבד + הוספה לקובץ קיים (ORT / PHS, 05/12/26)
+
+ב-`CLIENTS` של `build_unified_client.py` נוספו `ORT` (גיליון "102 - Orthopedic institutes") ו-`PHS` (גיליון "103 - Physiotherapy institutes").
+השינויים הם opt-in, ובלעדיהם הפלט של PH זהה (נבדק: 0 הפרשי ערך/נוסחה/הערה מול בנייה לפני השינוי).
+- `agg=None`: אין גיליון מצרפי. "מכירות 2026 <קוד>": D/E = 11 חודשים, F/G = השלמה לשנה, H/I = שנתי (×12/J2) = הבסיס, ובלי מק"ט (המפתח הוא ITEM NO.). זיכויים נכנסים נטו לפריט, ובדיקה מוודאת שמספר התאים השליליים שווה למה שתועד.
+- `--into <קובץ>`: מוסיף את הגיליונות לחוברת קיימת. הגיליונות הקיימים לא נוגעים: אין סבב LibreOffice עליהם, ופונט Arial מוחל רק על גיליונות חדשים. `--no-final-recalc` מאפשר לשרשר שתי הרצות.
+- `--new-list <np.xlsx>` (ללקוח עם `new_list`): מוצר חדש = שורה עם ערך ברשימה. יח'/₪ נכנסים כקלט בגיליון התקציב, N = מספר המוצרים (C52 = B52), וכלל ה-80% מסומן "לא בשימוש". יעד חדש (B11/B12) = Σ שורות הרשימה בלבד (בלי הפניה מעגלית). E13/E14 = סה"כ 2027 (קלט), ויעד קיים (B9/B10) = סה"כ פחות חדש. בשורות 69-73 בגיליון הפרמטרים מוצגת טבלת המשתמש המקורית לייחוס.
+
+```bash
+python3 tools/build_unified_client.py --client ORT --source ort.xlsx --new-list np.xlsx \
+    --into "outputs/בתי מרקחת מאוחד PH.xlsx" --calc-date 05/12/26 --out step1.xlsx --no-final-recalc
+python3 tools/build_unified_client.py --client PHS --source ort.xlsx --new-list np.xlsx \
+    --into step1.xlsx --calc-date 05/12/26 --out "outputs/בתי מרקחת מאוחד PH.xlsx"
+```

@@ -58,7 +58,57 @@ CLIENTS = {
                      total_units=78508, total_money=3880000),
         new_pct_a=0.8, new_rows=150,
     ),
+    # ערוצים עם מקור ישיר בלבד (agg=None): דוח NetSuite אחד, נרמול ×12/11 כמו 107, ללא ×0.91.
+    # targets: סה"כ 2027 (קלט) + טבלת המשתמש המקורית לייחוס; יעד חדש = Σ רשימת המוצרים החדשים (new_list),
+    # יעד קיים = סה"כ - חדש (נוסחאות בפרמטרים). מוסיפים לקובץ PH הקיים עם --into.
+    "ORT": dict(
+        client="אורטופדיה",
+        direct=dict(sheet="102 - Orthopedic institutes", label="102", first_row=3, bonus=None, normalize_months=11,
+                    title="102 - מכונים אורטופדיים: מכירות ישירות 2026 לפי פריט (NetSuite, ינואר-נובמבר)",
+                    norm_note=("נרמול ×12/11 כמו 107 (בתי מרקחת): המכירות נמשכות כל השנה וחסר רק דצמבר. "
+                               "ללא ×0.91 (Amount (Net) כבר נטו).")),
+        agg=None,
+        targets=dict(total_units=20530, total_money=2130000,
+                     table=dict(exist_units=10366, exist_money=858957, new_units=10164, new_money=1270314)),
+        new_list=dict(sheet="אורטופדיה ", first_row=2, expected_n=18),
+        new_pct_a=0.8, new_rows=50,
+    ),
+    "PHS": dict(
+        client="פיזיותרפיה",
+        direct=dict(sheet="103 - Physiotherapy institutes", label="103", first_row=3, bonus=None, normalize_months=11,
+                    title="103 - מכוני פיזיותרפיה: מכירות ישירות 2026 לפי פריט (NetSuite, ינואר-נובמבר)",
+                    norm_note=("נרמול ×12/11 כמו 107 (בתי מרקחת): המכירות נמשכות כל השנה וחסר רק דצמבר. "
+                               "ללא ×0.91 (Amount (Net) כבר נטו).")),
+        agg=None,
+        targets=dict(total_units=4783, total_money=430000,
+                     table=dict(exist_units=2008, exist_money=150000, new_units=2775, new_money=276031)),
+        new_list=dict(sheet="פיזיוטרפיה ", first_row=2, expected_n=15),
+        new_pct_a=0.8, new_rows=50,
+    ),
 }
+
+
+def read_new_list(path, cfg):
+    """רשימת מוצרים חדשים (A שם/קוד, B יח', C ₪). מוצר חדש = שורה עם ערך (יח' או ₪ != 0)."""
+    ws = openpyxl.load_workbook(path, data_only=True)[cfg["sheet"]]
+    items, zeros = [], []
+    for r in range(cfg["first_row"], ws.max_row + 1):
+        nm = ws.cell(r, 1).value
+        if nm in (None, ""):
+            continue
+        if isinstance(nm, float) and nm.is_integer():
+            nm = int(nm)
+        nm = norm(str(nm))
+        u, m = ws.cell(r, 2).value or 0, ws.cell(r, 3).value or 0
+        if u == 0 and m == 0:
+            zeros.append(nm)
+            continue
+        if not (u > 0 and m > 0):
+            sys.exit("רשימת מוצרים חדשים '%s' שורה %d: יח'/₪ לא עקביים (%r, %r)" % (cfg["sheet"], r, u, m))
+        items.append(dict(name=nm, u=u, m=round(m, 2), row=r))
+    if cfg.get("expected_n") and len(items) != cfg["expected_n"]:
+        sys.exit("רשימת מוצרים חדשים '%s': %d מוצרים (צפוי %d)" % (cfg["sheet"], len(items), cfg["expected_n"]))
+    return items, zeros
 
 
 def loose(x):
@@ -127,71 +177,86 @@ def main():
     ap.add_argument("--agg-cols", help="דריסת עמודות המצרפי: name=A,item=B,units=G,money=H,sku=")
     ap.add_argument("--new-rows", type=int, help="שורות מוכנות למוצרים חדשים = תקרת N")
     ap.add_argument("--tmpdir", default=None)
+    ap.add_argument("--into", help="קובץ קיים: הגיליונות נוספים לחוברת הזו (הגיליונות הקיימים לא נוגעים)")
+    ap.add_argument("--new-list", help="קובץ רשימת מוצרים חדשים (לקוח עם new_list): חדש = הרשימה בדיוק")
+    ap.add_argument("--no-final-recalc", action="store_true", help="לא להריץ recalc על הקובץ הסופי")
     a = ap.parse_args()
     C = json.loads(json.dumps(CLIENTS[a.client]))
     code = a.client
     D, G = C["direct"], C["agg"]
+    has_agg = G is not None
+    NL = C.get("new_list")
+    if NL and not a.new_list:
+        sys.exit("ללקוח %s נדרש --new-list (קובץ רשימת המוצרים החדשים)" % code)
     if a.direct_sheet:
         D["sheet"] = a.direct_sheet
-    if a.agg_sheet:
+    if a.agg_sheet and has_agg:
         G["sheet"] = a.agg_sheet
     if a.normalize_months is not None:
         D["normalize_months"] = a.normalize_months or None
-    if a.agg_cols:
+    if a.agg_cols and has_agg:
         for kv in a.agg_cols.split(","):
             k, v = kv.split("=")
             G["cols"][k.strip()] = v.strip() or None
     new_rows = a.new_rows or C.get("new_rows") or f1.NEW_ROWS
     calc_dt = f1.parse_date(a.calc_date)
-    LD, LG, CLIENT = D["label"], G["label"], C["client"]
-    SD, SG, SMG = "%s %s" % (LD, code), "%s %s" % (LG, code), "מכירות 2026 %s" % code
+    LD, LG, CLIENT = D["label"], (G["label"] if has_agg else None), C["client"]
+    SD, SG, SMG = "%s %s" % (LD, code), ("%s %s" % (LG, code) if has_agg else None), "מכירות 2026 %s" % code
     F = f1
     NFU, NFM = F.NF_UNITS, F.NF_MONEY2
 
     # ------------------------------------------------------------ קריאת המקורות
     dr = read_direct(a.source, D)
     items_d = dr["items"]
-    src_f = openpyxl.load_workbook(a.source)
-    src_v = openpyxl.load_workbook(a.source, data_only=True)
-    gf, gv = src_f[G["sheet"]], src_v[G["sheet"]]
-    for ref, val in G.get("expect", {}).items():
-        if norm(gv[ref].value) != val:
-            sys.exit("מבנה '%s' השתנה: %s = %r (צפוי %r)" % (G["sheet"], ref, gv[ref].value, val))
-    for ref, val in G.get("expect_prefix", {}).items():
-        if not norm(gv[ref].value).startswith(val):
-            sys.exit("מבנה '%s' השתנה: %s = %r" % (G["sheet"], ref, gv[ref].value))
-    gc = {k: (CI(v) if v else None) for k, v in G["cols"].items()}
-    G0 = G["first_row"]
-    G1 = max(r for r in range(G0, gv.max_row + 1) if gv.cell(r, gc["item"]).value not in (None, ""))
-    grows = []
-    for r in range(G0, G1 + 1):
-        grows.append(dict(r=r, sku=gv.cell(r, gc["sku"]).value if gc["sku"] else None,
-                          name=gv.cell(r, gc["name"]).value, raw_item=gv.cell(r, gc["item"]).value,
-                          item=norm(gv.cell(r, gc["item"]).value),
-                          u=gv.cell(r, gc["units"]).value or 0, m=gv.cell(r, gc["money"]).value or 0))
-    for d in grows:
-        if d["raw_item"] != d["item"]:
-            sys.exit("ITEM NO. ב-%s עם רווחים חריגים (SUMIF לא יתאים): שורה %d %r" % (G["sheet"], d["r"], d["raw_item"]))
-    # מק"ט מקובץ חיצוני (גיליון "כללי"), התאמה אחת-לאחת לפי סדר השורות + אימות שם/ITEM NO.
-    sku_mismatch = []
-    sku_info = None
-    if not gc["sku"]:
-        S = C.get("sku_source")
-        if not (S and a.sku_source):
-            sys.exit("אין עמודת מק\"ט בגיליון המצרפי - צריך --sku-source")
-        ks = openpyxl.load_workbook(a.sku_source, data_only=True)[S["sheet"]]
-        for i, d in enumerate(grows):
-            kr = S["first_row"] + i
-            sku = ks[f"{S['col_sku']}{kr}"].value
-            kn, ki = ks[f"{S['col_name']}{kr}"].value, ks[f"{S['col_item']}{kr}"].value
-            d["sku"], d["sku_row"] = sku, kr
-            if norm(kn) != norm(d["name"]) or norm(ki) != d["item"]:
-                sku_mismatch.append(dict(row=d["r"], kr=kr, name=d["name"], item=d["item"], k_name=kn, k_item=ki))
-        nxt = ks[f"{S['col_item']}{S['first_row'] + len(grows)}"].value
-        sku_info = dict(file=os.path.basename(a.sku_source), sheet=S["sheet"], rows=(S["first_row"],
-                        S["first_row"] + len(grows) - 1), next_row_item=nxt)
-        if nxt not in (None, ""):
-            sku_mismatch.append(dict(row=None, kr=S["first_row"] + len(grows), note="שורה נוספת ב'כללי'", k_item=nxt))
+    # תאים שליליים אחרי סיכום לפריט (כפי שנכתבים לגיליון הישיר) - לבדיקה/תיעוד
+    neg_cells = sum(sum(1 for j in range(11) if it["u"][j] < 0) + sum(1 for j in range(11) if round(it["m"][j], 2) < 0)
+                    for it in items_d.values())
+    new_items, new_zeros = (read_new_list(a.new_list, NL) if NL else (None, None))
+    grows, sku_mismatch, sku_info, sr = [], [], None, None
+    G0 = G1 = None
+    if has_agg:
+        src_f = openpyxl.load_workbook(a.source)
+        src_v = openpyxl.load_workbook(a.source, data_only=True)
+        gf, gv = src_f[G["sheet"]], src_v[G["sheet"]]
+        for ref, val in G.get("expect", {}).items():
+            if norm(gv[ref].value) != val:
+                sys.exit("מבנה '%s' השתנה: %s = %r (צפוי %r)" % (G["sheet"], ref, gv[ref].value, val))
+        for ref, val in G.get("expect_prefix", {}).items():
+            if not norm(gv[ref].value).startswith(val):
+                sys.exit("מבנה '%s' השתנה: %s = %r" % (G["sheet"], ref, gv[ref].value))
+        gc = {k: (CI(v) if v else None) for k, v in G["cols"].items()}
+        G0 = G["first_row"]
+        G1 = max(r for r in range(G0, gv.max_row + 1) if gv.cell(r, gc["item"]).value not in (None, ""))
+        grows = []
+        for r in range(G0, G1 + 1):
+            grows.append(dict(r=r, sku=gv.cell(r, gc["sku"]).value if gc["sku"] else None,
+                              name=gv.cell(r, gc["name"]).value, raw_item=gv.cell(r, gc["item"]).value,
+                              item=norm(gv.cell(r, gc["item"]).value),
+                              u=gv.cell(r, gc["units"]).value or 0, m=gv.cell(r, gc["money"]).value or 0))
+        for d in grows:
+            if d["raw_item"] != d["item"]:
+                sys.exit("ITEM NO. ב-%s עם רווחים חריגים (SUMIF לא יתאים): שורה %d %r" % (G["sheet"], d["r"], d["raw_item"]))
+        # מק"ט מקובץ חיצוני (גיליון "כללי"), התאמה אחת-לאחת לפי סדר השורות + אימות שם/ITEM NO.
+        sku_mismatch = []
+        sku_info = None
+        if not gc["sku"]:
+            S = C.get("sku_source")
+            if not (S and a.sku_source):
+                sys.exit("אין עמודת מק\"ט בגיליון המצרפי - צריך --sku-source")
+            ks = openpyxl.load_workbook(a.sku_source, data_only=True)[S["sheet"]]
+            for i, d in enumerate(grows):
+                kr = S["first_row"] + i
+                sku = ks[f"{S['col_sku']}{kr}"].value
+                kn, ki = ks[f"{S['col_name']}{kr}"].value, ks[f"{S['col_item']}{kr}"].value
+                d["sku"], d["sku_row"] = sku, kr
+                if norm(kn) != norm(d["name"]) or norm(ki) != d["item"]:
+                    sku_mismatch.append(dict(row=d["r"], kr=kr, name=d["name"], item=d["item"], k_name=kn, k_item=ki))
+            nxt = ks[f"{S['col_item']}{S['first_row'] + len(grows)}"].value
+            sku_info = dict(file=os.path.basename(a.sku_source), sheet=S["sheet"], rows=(S["first_row"],
+                            S["first_row"] + len(grows) - 1), next_row_item=nxt)
+            if nxt not in (None, ""):
+                sku_mismatch.append(dict(row=None, kr=S["first_row"] + len(grows), note="שורה נוספת ב'כללי'", k_item=nxt))
+        sr = G.get("sum_row")
 
     # ------------------------------------------------------------ איחוד מפתחות
     g_items = {}
@@ -226,23 +291,33 @@ def main():
     both = sum(1 for d in rows if d["grp"] and d_by_item.get(d["item"]))
 
     # ------------------------------------------------------------ חוברת
-    wb = openpyxl.Workbook()
-    wsM = wb.active; wsM.title = SMG
+    pre_sheets = []
+    if a.into:
+        wb = openpyxl.load_workbook(a.into)
+        pre_sheets = list(wb.sheetnames)
+        for s in (SMG, SD) + ((SG,) if has_agg else ()):
+            if s in pre_sheets:
+                sys.exit("הגיליון '%s' כבר קיים בקובץ %s" % (s, a.into))
+        wsM = wb.create_sheet(SMG)
+    else:
+        wb = openpyxl.Workbook()
+        wsM = wb.active; wsM.title = SMG
     ws1 = wb.create_sheet(SD)
-    wsC = wb.create_sheet(SG)
+    wsC = wb.create_sheet(SG) if has_agg else None
     for w in (wsM, ws1):
         w.sheet_view.rightToLeft = True
 
     # ---- גיליון מצרפי: העתק כמו שהוא
-    copy_sheet(gf, wsC)
-    sr = G.get("sum_row")
-    if sr:
+    if has_agg:
+        copy_sheet(gf, wsC)
+    if has_agg and sr:
         fx = gf.cell(sr, CI(G["cols"]["units"])).value
         wsC.cell(sr, CI(G["cols"]["units"])).comment = cm(
             "הערת קיריל: נוסחאות הסיכום בשורה %d (למשל %s) מסתיימות בשורה %d ולכן לא כוללות את השורה האחרונה %d "
             "(%s). הגיליון '%s' שולף שורה-שורה (שורות %d-%d), לא משורה %d. הגיליון הועתק מקובץ המשתמש כמו שהוא."
             % (sr, fx, G1 - 1, G1, gv.cell(G1, gc["item"]).value, SMG, G0, G1, sr))
-    wsC.cell(G["header_row"], gc["units"]).comment = cm(G["desc"] + ". הגיליון '%s' מפנה לכאן." % SMG)
+    if has_agg:
+        wsC.cell(G["header_row"], gc["units"]).comment = cm(G["desc"] + ". הגיליון '%s' מפנה לכאן." % SMG)
 
     # ---- גיליון ישיר
     nm_months = D.get("normalize_months")
@@ -257,9 +332,19 @@ def main():
         wb.defined_names["DirectMonths_" + code] = DefinedName("DirectMonths_" + code, attr_text=f"'{SD}'!$J$2")
     if dr["bonus"]:
         ws1["A3"] = "הושמטה שורת '%s' (%s יח' / ₪%s)." % (D["bonus"], fmt(sum(dr["bonus"][0])), fmt(sum(dr["bonus"][1])))
-    else:
+    elif dr["neg_lines"] == 0:
         ws1["A3"] = ("Quantity ו-Amount (Net) - נטו, ללא ×0.91. " + (D.get("norm_note", "") if nm_months else "ללא נרמול.")
                      + " אין בדוח שורות בונוס ואין ערכים שליליים (%d לקוחות, %d שורות)." % (dr["customers"], dr["lines"]))
+    else:
+        # יש זיכויים/החזרות: נכנסים נטו לפי פריט (כמו בדוח); פריט שהסה"כ שלו <=0 יוצא מהבסיס בכלל 'פעיל'
+        n_np = sum(1 for it in items_d.values() if not (sum(it["u"]) > 0 and sum(it["m"]) > 0))
+        ws1["A3"] = ("Quantity ו-Amount (Net) - נטו, ללא ×0.91. " + (D.get("norm_note", "") if nm_months else "ללא נרמול.")
+                     + " אין שורות בונוס/הנחה נפרדות. %d מתוך %d שורות בדוח (%d לקוחות) כוללות ערך שלילי (זיכוי/החזרה) - "
+                     "נכנסו נטו לפריט; %d פריטים עם סה\"כ יח' או ₪ <= 0 מקבלים בסיס 0 (כלל 'פעיל')."
+                     % (dr["neg_lines"], dr["lines"], dr["customers"], n_np)
+                     + (" כולל פריט משלוח M93 ('%s'): %s יח' / ₪%s (נשאר בבסיס, כמו ב-107 PH)."
+                        % (items_d["M93"]["name"], fmt(sum(items_d["M93"]["u"])), fmt(sum(items_d["M93"]["m"]), 2))
+                        if "M93" in items_d else ""))
     ws1["A3"].font = Font(name=F.FONT, size=10, bold=True, color="C00000")
     ws1["A4"] = ("ייבוא רזה: סכום כל הלקוחות/סניפים לכל פריט (Item: Name, אחרי strip וכיווץ רווחים); הפירוט לפי לקוח "
                  "לא יובא. ערכי החודשים מהדוח הגולמי; הסה\"כים בנוסחה. עמודה A = מפתח האיחוד בגיליון '%s'." % SMG)
@@ -330,17 +415,30 @@ def main():
     M1 = M0 + len(rows) - 1
     RD = lambda col: f"'{SD}'!${col}${D0}:${col}${L1}"
     RG = lambda col: f"'{SG}'!${col}${G0}:${col}${G1}"
-    GI, GU, GM = G["cols"]["item"], G["cols"]["units"], G["cols"]["money"]
-    wsM["A1"] = "מכירות %s 2026 - מאוחד (%s ישיר + %s), נטו, שנתי" % (CLIENT, LD, LG)
+    GI, GU, GM = (G["cols"]["item"], G["cols"]["units"], G["cols"]["money"]) if has_agg else (None, None, None)
+    if has_agg:
+        wsM["A1"] = "מכירות %s 2026 - מאוחד (%s ישיר + %s), נטו, שנתי" % (CLIENT, LD, LG)
+    else:
+        wsM["A1"] = "מכירות %s 2026 - %s (NetSuite, ישיר בלבד), נטו, שנתי" % (CLIENT, LD)
     wsM["A1"].font = F.F_TITLE
     wsM["A2"] = "תאריך חישוב:"; wsM["A2"].font = F.F_BOLD
     wsM["B2"] = calc_dt; F.style_cell(wsM["B2"], font=F.F_BOLD, nf=F.NF_DATE, align=Alignment(horizontal="right"))
-    wsM["C2"] = ("%s = גיליון '%s' (נטו%s); %s = עמודות %s/%s בגיליון '%s' (×0.91, ×12/11). שורה לכל ITEM NO. "
-                 "(איחוד; מפתח = strip + כיווץ רווחים). סה\"כ 2026 = %s + %s."
-                 % (LD, SD, ", שנתי ×12/חודשים" if nm_months else "", LG, GU, GM, SG, LD, LG))
+    if has_agg:
+        wsM["C2"] = ("%s = גיליון '%s' (נטו%s); %s = עמודות %s/%s בגיליון '%s' (×0.91, ×12/11). שורה לכל ITEM NO. "
+                     "(איחוד; מפתח = strip + כיווץ רווחים). סה\"כ 2026 = %s + %s."
+                     % (LD, SD, ", שנתי ×12/חודשים" if nm_months else "", LG, GU, GM, SG, LD, LG))
+    else:
+        wsM["C2"] = ("מקור יחיד: גיליון '%s' (דוח NetSuite %s, נטו). D/E = ינואר-נובמבר; F/G = השלמה לשנה (שנתי פחות "
+                     "11 חודשים, לפי J2 בגיליון '%s'); H/I = סה\"כ 2026 שנתי (×12/חודשים) = הבסיס. אין גיליון מצרפי; "
+                     "שורה לכל ITEM NO. (מפתח = strip + כיווץ רווחים)." % (SD, LD, SD))
     wsM["C2"].font = F.F_NOTE
-    hdrs = ["מק\"ט", "שם פריט", "ITEM NO.", "יח' %s" % LD, "₪ %s" % LD, "יח' %s" % LG, "₪ %s" % LG,
-            "סה\"כ יח' 2026", "סה\"כ ₪ 2026", "מקור", "מפתח (עזר לבסיס)"]
+    if has_agg:
+        hdrs = ["מק\"ט", "שם פריט", "ITEM NO.", "יח' %s" % LD, "₪ %s" % LD, "יח' %s" % LG, "₪ %s" % LG,
+                "סה\"כ יח' 2026", "סה\"כ ₪ 2026", "מקור", "מפתח (עזר לבסיס)"]
+    else:
+        hdrs = ["מק\"ט", "שם פריט", "ITEM NO.", "יח' %s (11 חודשים)" % LD, "₪ %s (11 חודשים)" % LD,
+                "יח' השלמה לשנה", "₪ השלמה לשנה", "סה\"כ יח' 2026 (שנתי)", "סה\"כ ₪ 2026 (שנתי)", "מקור",
+                "מפתח (עזר לבסיס)"]
     F.hdr_row(wsM, 4, hdrs, height=32)
     near_rej = []
     s_both, s_d, s_g = "שניהם", "%s בלבד" % LD, "%s בלבד" % LG
@@ -365,14 +463,22 @@ def main():
         if any(k != d["item"] for k in srcd):
             c.comment = cm("התאמה לא טריוויאלית: ב-%s מופיע כ-%s. משויך דרך עמודת 'מפתח איחוד' בגיליון '%s'."
                            % (LD, ", ".join("'%s'" % k for k in srcd if k != d["item"]), SD))
-        fx = {4: f"=SUMIF({RD('A')},$C{r},{RD(LU)})", 5: f"=SUMIF({RD('A')},$C{r},{RD(LM)})",
-              6: f"=SUMIF({RG(GI)},$C{r},{RG(GU)})", 7: f"=SUMIF({RG(GI)},$C{r},{RG(GM)})",
-              8: f"=D{r}+F{r}", 9: f"=E{r}+G{r}"}
+        if has_agg:
+            fx = {4: f"=SUMIF({RD('A')},$C{r},{RD(LU)})", 5: f"=SUMIF({RD('A')},$C{r},{RD(LM)})",
+                  6: f"=SUMIF({RG(GI)},$C{r},{RG(GU)})", 7: f"=SUMIF({RG(GI)},$C{r},{RG(GM)})",
+                  8: f"=D{r}+F{r}", 9: f"=E{r}+G{r}"}
+        else:
+            fx = {4: f"=SUMIF({RD('A')},$C{r},{RD('Z')})", 5: f"=SUMIF({RD('A')},$C{r},{RD('AA')})",
+                  6: f"=SUMIF({RD('A')},$C{r},{RD(LU)})-D{r}", 7: f"=SUMIF({RD('A')},$C{r},{RD(LM)})-E{r}",
+                  8: f"=D{r}+F{r}", 9: f"=E{r}+G{r}"}
         for col, f_ in fx.items():
             F.style_cell(wsM.cell(r, col, f_), font=F.F_BOLD if col >= 8 else F.F_LINK,
                          nf=NFU if col % 2 == 0 else NFM)
-        wsM.cell(r, 10, (f'=IF(COUNTIF({RD("A")},$C{r})>0,IF(COUNTIF({RG(GI)},$C{r})>0,"{s_both}","{s_d}"),'
-                         f'IF(COUNTIF({RG(GI)},$C{r})>0,"{s_g}","-"))')).font = F.F_BASE
+        if has_agg:
+            wsM.cell(r, 10, (f'=IF(COUNTIF({RD("A")},$C{r})>0,IF(COUNTIF({RG(GI)},$C{r})>0,"{s_both}","{s_d}"),'
+                             f'IF(COUNTIF({RG(GI)},$C{r})>0,"{s_g}","-"))')).font = F.F_BASE
+        else:
+            wsM.cell(r, 10, f'=IF(COUNTIF({RD("A")},$C{r})>0,"{LD}","-")').font = F.F_BASE
         wsM.cell(r, 11, f'=IF(A{r}<>"",A{r},C{r})').font = F.F_HELPER
     wsM["B3"] = "סה\"כ (%d פריטים)" % len(rows)
     for col in range(1, 12):
@@ -382,8 +488,11 @@ def main():
             cell.value = f"=SUM({L}{M0}:{L}{M1})"
             cell.number_format = NFU if col % 2 == 0 else NFM
         F.style_cell(cell, font=F.F_BOLD, fill=F.FILL_GRAND, nf=cell.number_format, border=F.BORDER)
-    wsM["J3"] = (f'=COUNTIF(J{M0}:J{M1},"{s_both}")&" שניהם / "&COUNTIF(J{M0}:J{M1},"{s_d}")&" {LD} / "'
-                 f'&COUNTIF(J{M0}:J{M1},"{s_g}")&" {LG}"')
+    if has_agg:
+        wsM["J3"] = (f'=COUNTIF(J{M0}:J{M1},"{s_both}")&" שניהם / "&COUNTIF(J{M0}:J{M1},"{s_d}")&" {LD} / "'
+                     f'&COUNTIF(J{M0}:J{M1},"{s_g}")&" {LG}"')
+    else:
+        wsM["J3"] = f'=COUNTIF(J{M0}:J{M1},"{LD}")&" פריטים מ-{LD}"'
     wsM["J3"].font = F.F_BOLD
     if sku_info:
         wsM["A4"].comment = cm(
@@ -391,15 +500,22 @@ def main():
             "%d-%d ב-%s לפי סדר; אומת ששם הפריט וה-ITEM NO. זהים בכל השורות (%s). פריט שקיים רק ב-%s - ריק."
             % (LG, sku_info["sheet"], sku_info["file"], sku_info["rows"][0], sku_info["rows"][1], G0, G1, LG,
                "0 אי-התאמות" if not sku_mismatch else "%d אי-התאמות!" % len(sku_mismatch), LD))
-    else:
+    elif has_agg:
         wsM["A4"].comment = cm("מק\"ט מגיליון %s; פריט שקיים רק ב-%s - ריק." % (LG, LD))
+    else:
+        wsM["A4"].comment = cm("מק\"ט: אין בדוח NetSuite (%s) - העמודה ריקה, והמזהה בגיליונות ה-F1 הוא ITEM NO. "
+                               "(עמודה K)." % LD)
     wsM["K4"].comment = cm("עזר לגיליונות ה-F1: מק\"ט, ואם אין - ITEM NO. (מזהה ייחודי לכל שורה).")
-    wsM["C4"].comment = cm(
-        "איחוד לפי ITEM NO. (strip + כיווץ רווחים). התאמה 'רופפת' (רווח/מקף/לוכסן שקולים, אותם טוקנים באותו סדר, "
-        "רק כשהיא חד-ערכית): "
-        + ("; ".join("'%s' -> '%s'" % m for m in matches) if matches else "לא נדרשה - אין התאמות כאלה.")
-        + ("" if not near_rej else ". נדחו (גבולות טוקנים שונים): " + "; ".join(
-            "'%s' (%s) מול %s" % (k, LD, ", ".join("'%s'" % x for x in v)) for k, v in near_rej)))
+    if not has_agg:
+        wsM["C4"].comment = cm("ITEM NO. = Item: Name מדוח %s (strip + כיווץ רווחים), שורה לכל פריט; ממוין לפי ₪ "
+                               "יורד. מקור יחיד - אין איחוד ואין התאמות רופפות." % LD)
+    else:
+        wsM["C4"].comment = cm(
+            "איחוד לפי ITEM NO. (strip + כיווץ רווחים). התאמה 'רופפת' (רווח/מקף/לוכסן שקולים, אותם טוקנים באותו סדר, "
+            "רק כשהיא חד-ערכית): "
+            + ("; ".join("'%s' -> '%s'" % m for m in matches) if matches else "לא נדרשה - אין התאמות כאלה.")
+            + ("" if not near_rej else ". נדחו (גבולות טוקנים שונים): " + "; ".join(
+                "'%s' (%s) מול %s" % (k, LD, ", ".join("'%s'" % x for x in v)) for k, v in near_rej)))
     for col, w in zip("ABCDEFGHIJK", (11, 36, 15, 10, 12, 10, 12, 12, 13, 13, 12)):
         wsM.column_dimensions[col].width = w
     wsM.freeze_panes = f"D{M0}"
@@ -408,10 +524,13 @@ def main():
     tmpdir = tempfile.mkdtemp(dir=a.tmpdir)
     tmp = os.path.join(tmpdir, "%s_stage1.xlsx" % code.lower())
     wb.save(tmp)
-    res = json.loads(subprocess.run([sys.executable, RECALC, tmp, "180"], capture_output=True, text=True).stdout)
+    res = json.loads(subprocess.run([sys.executable, RECALC, tmp, "600" if a.into else "180"],
+                                    capture_output=True, text=True).stdout)
     if res.get("status") != "success":
         sys.exit("recalc שלב 1 נכשל: %s" % res)
-    wb = openpyxl.load_workbook(tmp)
+    if not a.into:
+        wb = openpyxl.load_workbook(tmp)
+    # --into: ממשיכים עם החוברת שבזיכרון (בלי סבב LibreOffice נוסף על הגיליונות הקיימים); tmp משמש רק לקריאת ערכים
 
     # ------------------------------------------------------------ 6 גיליונות F1
     T_ = C["targets"]
@@ -421,7 +540,16 @@ def main():
     act_m = f"SUMPRODUCT(({MG('H')}>0)*({MG('I')}>0)*{MG('I')})"
     P_ = "[%s] " % code
     Z, AA = "Z", "AA"
-    extra = [
+    if not has_agg:
+        extra = [
+            (P_ + "Σ %s יח' (שנתי) = Σ %s שנתי" % (SMG, SD), f"='{SMG}'!$H$3", f"=SUM({RD(LU)})", NFU, "eq"),
+            (P_ + "Σ %s ₪ (שנתי) = Σ %s שנתי" % (SMG, SD), f"='{SMG}'!$I$3", f"=SUM({RD(LM)})", NFM, "eq"),
+            (P_ + "עמודת יח' 11 חודשים במכירות = Σ %s 11 חודשים (כל הפריטים שויכו)" % SD, f"='{SMG}'!$D$3",
+             f"=SUM({RD(Z)})", NFU, "eq"),
+            (P_ + "עמודת ₪ 11 חודשים במכירות = Σ %s 11 חודשים" % SD, f"='{SMG}'!$E$3", f"=SUM({RD(AA)})", NFM, "eq"),
+        ]
+    else:
+      extra = [
         (P_ + "Σ %s יח' = Σ %s %s (שנתי) + Σ %s (%s, עמודה %s)" % (SMG, LD, code, LG, SG, GU), f"='{SMG}'!$H$3",
          f"=SUM({RD(LU)})+SUM({RG(GU)})", NFU, "eq"),
         (P_ + "Σ %s ₪ = Σ %s %s (שנתי) + Σ %s (%s, עמודה %s)" % (SMG, LD, code, LG, SG, GM), f"='{SMG}'!$I$3",
@@ -430,6 +558,8 @@ def main():
         (P_ + "עמודת ₪ %s במאוחד = Σ %s שנתי" % (LD, SD), f"='{SMG}'!$E$3", f"=SUM({RD(LM)})", NFM, "eq"),
         (P_ + "עמודת יח' %s במאוחד = Σ %s!%s (שורות %d-%d)" % (LG, SG, GU, G0, G1), f"='{SMG}'!$F$3", f"=SUM({RG(GU)})", NFU, "eq"),
         (P_ + "עמודת ₪ %s במאוחד = Σ %s!%s (שורות %d-%d)" % (LG, SG, GM, G0, G1), f"='{SMG}'!$G$3", f"=SUM({RG(GM)})", NFM, "eq"),
+      ]
+    extra += [
         (P_ + "Σ %s 11 חודשים יח' = סכום הדוח הגולמי (%s)" % (SD, fmt(dr["raw_u"] - (sum(dr["bonus"][0]) if dr["bonus"] else 0))),
          f"=SUM({RD(Z)})", "=%r" % float(dr["raw_u"] - (sum(dr["bonus"][0]) if dr["bonus"] else 0)), NFU, "eq"),
         (P_ + "Σ %s 11 חודשים ₪ = סכום הדוח הגולמי (%s)" % (SD, fmt(dr["raw_m"] - (sum(dr["bonus"][1]) if dr["bonus"] else 0), 2)),
@@ -442,10 +572,16 @@ def main():
             (P_ + "Σ %s שנתי ₪ = Σ 11 חודשים × 12 / חודשי נתונים (J2)" % SD, f"=SUM({RD(LM)})",
              f"=SUM({RD(AA)})*12/{MREF}", NFM, "eq"),
         ]
-    extra += [
-        (P_ + "אין ערכים שליליים בגיליון %s (חודשים)" % SD, f"=COUNTIF('{SD}'!$D${D0}:$Y${L1},\"<0\")", "=0", "0", "eq"),
-    ]
-    if sr:
+    if neg_cells == 0:
+        extra += [
+            (P_ + "אין ערכים שליליים בגיליון %s (חודשים)" % SD, f"=COUNTIF('{SD}'!$D${D0}:$Y${L1},\"<0\")", "=0", "0", "eq"),
+        ]
+    else:
+        extra += [
+            (P_ + "תאים שליליים בגיליון %s (חודשים, זיכויים/החזרות נטו לפריט) = %d כמתועד בבנייה" % (SD, neg_cells),
+             f"=COUNTIF('{SD}'!$D${D0}:$Y${L1},\"<0\")", "=%d" % neg_cells, "0", "eq"),
+        ]
+    if has_agg and sr:
         extra += [
             (P_ + "שורה %d בגיליון %s (SUM של המשתמש) + השורה האחרונה %d = Σ שורה-שורה (%s)" % (sr, SG, G1, GU),
              f"='{SG}'!${GU}${sr}+'{SG}'!${GU}${G1}", f"=SUM({RG(GU)})", NFU, "eq"),
@@ -455,8 +591,10 @@ def main():
     extra += [
         (P_ + "כל מפתחות %s נמצאים במאוחד" % SD, f"=SUMPRODUCT(--ISNUMBER(MATCH({RD('A')},{MG('C')},0)))",
          f"=COUNTA({RD('A')})", "0", "eq"),
+    ] + ([
         (P_ + "כל ITEM NO. של %s נמצאים במאוחד" % SG, f"=SUMPRODUCT(--ISNUMBER(MATCH({RG(GI)},{MG('C')},0)))",
          f"=COUNTA({RG(GI)})", "0", "eq"),
+    ] if has_agg else []) + [
         (P_ + "ITEM NO. ייחודי במאוחד", f"=SUMPRODUCT(1/COUNTIF({MG('C')},{MG('C')}))", f"=COUNTA({MG('C')})", "0", "eq"),
         (P_ + "Σ בסיס (עמודה D, לפני כלל פעיל) יח' = Σ %s" % SMG, f"=SUM({BASE('D')})", f"='{SMG}'!$H$3", NFU, "eq"),
         (P_ + "Σ בסיס (עמודה E, לפני כלל פעיל) ₪ = Σ %s" % SMG, f"=SUM({BASE('E')})", f"='{SMG}'!$I$3", NFM, "eq"),
@@ -467,15 +605,39 @@ def main():
         (P_ + "N מחושב לפני תקרה (פרמטרים C52) = N בפועל - לא נחתך בתקרה של %d שורות" % new_rows,
          "='פרמטרים %s'!$C$52" % code, "=N_New", "0", "eq"),
     ]
-    tnote = ("יעדי 2027 מטבלת המשתמש: קיים %s יח' / ₪%s; חדש %s יח' / ₪%s (סה\"כ בטבלה %s / ₪%s)."
-             % (fmt(T_["exist_units"]), fmt(T_["exist_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
-                fmt(T_["total_units"]), fmt(T_["total_money"])))
+    if new_items is not None:
+        # כלל המשתמש: חדש = הרשימה בדיוק; קיים = סה"כ היעד פחות החדש
+        nl_u = sum(x["u"] for x in new_items)
+        nl_m = round(sum(x["m"] for x in new_items), 2)
+        T_ = dict(T_, new_units=nl_u, new_money=nl_m, exist_units=T_["total_units"] - nl_u,
+                  exist_money=round(T_["total_money"] - nl_m, 2))
+        TB = T_["table"]
+        n_list = len(new_items)
+        extra += [
+            (P_ + "N = מספר המוצרים ברשימת המוצרים החדשים (%d)" % n_list, "=N_New", "%d" % n_list, "0", "eq"),
+            (P_ + "יעד חדש יח' = Σ הרשימה (%s)" % fmt(nl_u), "=Target_NewUnits", "=%r" % float(nl_u), NFU, "eq"),
+            (P_ + "יעד חדש ₪ = Σ הרשימה (%s)" % fmt(nl_m, 2), "=Target_NewMoney", "=%r" % float(nl_m), NFM, "eq"),
+            (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E13) - יח'", "=Target_TotalUnits",
+             "='פרמטרים %s'!$E$13" % code, NFU, "eq"),
+            (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E14) - ₪", "=Target_TotalMoney",
+             "='פרמטרים %s'!$E$14" % code, NFM, "eq"),
+        ]
+        tnote = ("יעדי 2027 (טבלת המשתמש): סה\"כ %s יח' / ₪%s. כלל המשתמש: חדש = רשימת המוצרים החדשים בדיוק "
+                 "(%d מוצרים, %s יח' / ₪%s); קיים = סה\"כ פחות חדש (%s יח' / ₪%s). בטבלה המקורית: קיים %s / ₪%s, "
+                 "חדש %s / ₪%s."
+                 % (fmt(T_["total_units"]), fmt(T_["total_money"]), n_list, fmt(nl_u), fmt(nl_m),
+                    fmt(T_["exist_units"]), fmt(T_["exist_money"]), fmt(TB["exist_units"]), fmt(TB["exist_money"]),
+                    fmt(TB["new_units"]), fmt(TB["new_money"])))
+    else:
+        tnote = ("יעדי 2027 מטבלת המשתמש: קיים %s יח' / ₪%s; חדש %s יח' / ₪%s (סה\"כ בטבלה %s / ₪%s)."
+                 % (fmt(T_["exist_units"]), fmt(T_["exist_money"]), fmt(T_["new_units"]), fmt(T_["new_money"]),
+                    fmt(T_["total_units"]), fmt(T_["total_money"])))
     parser = f1.make_parser()
     argv = ["--source", tmp, "--sheet", SMG, "--header-row", "4", "--first-row", str(M0), "--last-row", str(M1),
             "--col-sku", "K", "--col-name", "B", "--col-item", "C", "--col-units", "H", "--col-money", "I",
             "--exist-units", repr(float(T_["exist_units"])), "--exist-money", repr(float(T_["exist_money"])),
             "--new-units", repr(float(T_["new_units"])), "--new-money", repr(float(T_["new_money"])),
-            "--target-note", tnote, "--n", "10", "--client", CLIENT, "--calc-date", a.calc_date,
+            "--target-note", tnote, "--n", str(n_list) if new_items is not None else "10", "--client", CLIENT, "--calc-date", a.calc_date,
             "--months", "12", "--discount", "0", "--sheet-suffix", " " + code, "--name-suffix", "_" + code,
             "--show-class-bounds", "--link-source", "--new-rows", str(new_rows), "--out", a.out, "--no-recalc"]
     args = parser.parse_args(argv)
@@ -505,10 +667,17 @@ def main():
     for ref in ("B9", "B10", "B11", "B12"):
         p[ref].comment = cm(tnote + " (הוזן ע\"י המשתמש)")
     p["E13"].comment = cm("סה\"כ 2027 בטבלת המשתמש (תצוגה). F13/F14 = בדיקה שקיים + חדש = הסה\"כ הזה.")
-    p["G5"] = ("הנתונים כבר שנתיים: %s = ינואר-נובמבר ×12/%s (גיליון '%s', J2); %s = %s/%s בגיליון '%s' (כבר ×12/11). "
-               "לכן 12 = ללא נרמול נוסף." % (LD, fmt(nm_months or 12), SD, LG, GU, GM, SG))
+    if has_agg:
+        p["G5"] = ("הנתונים כבר שנתיים: %s = ינואר-נובמבר ×12/%s (גיליון '%s', J2); %s = %s/%s בגיליון '%s' (כבר ×12/11). "
+                   "לכן 12 = ללא נרמול נוסף." % (LD, fmt(nm_months or 12), SD, LG, GU, GM, SG))
+    else:
+        p["G5"] = ("הנתונים כבר שנתיים: %s = ינואר-נובמבר ×12/%s (גיליון '%s', J2). לכן 12 = ללא נרמול נוסף."
+                   % (LD, fmt(nm_months or 12), SD))
     p["B5"].comment = cm("12 = בסיס = סה\"כ 2026 כמו שהוא בגיליון '%s' (כבר שנתי)." % SMG)
-    p["B6"].comment = cm("0%% - הנתונים כבר נטו: %s = Amount (Net); %s %s/%s כבר אחרי ×0.91 בגיליון המשתמש." % (LD, LG, GU, GM))
+    if has_agg:
+        p["B6"].comment = cm("0%% - הנתונים כבר נטו: %s = Amount (Net); %s %s/%s כבר אחרי ×0.91 בגיליון המשתמש." % (LD, LG, GU, GM))
+    else:
+        p["B6"].comment = cm("0%% - הנתונים כבר נטו: %s = Amount (Net) מדוח NetSuite; ללא ×0.91." % LD)
     p["C54"] = "סכום ישיר מהמקור (פעילים, נטו, שנתי)"
     ctrl = ("סכום ישיר מגיליון '%s' (עמודות H/I, שורות %d-%d) בזמן הבנייה: Σ יח'/₪ של שורות פעילות (יח'>0 וגם ₪>0), "
             "נטו ושנתי. ערך קבוע לבקרה מול הנוסחאות." % (SMG, M0, M1))
@@ -519,25 +688,141 @@ def main():
                           "N (B52) מחושב מזה; תקרה %d (שורות מוכנות בגיליון התקציב)." % new_rows)
 
     b = wb["בסיס 2026 " + code]
-    b["A1"] = "בסיס 2026 - %s (מגיליון '%s': %s + %s, נטו, שנתי)" % (CLIENT, SMG, LD, LG)
-    b["D4"] = "יחידות 2026 (מקושר למאוחד)"; b["E4"] = "₪ 2026 נטו (מקושר למאוחד)"; b["H4"] = "בסיס 2026 ₪ (שנתי, נטו)"
-    b["A4"].comment = cm("עמודה A = מק\"ט (מ'כללי'), ולפריט שקיים רק ב-%s - ה-ITEM NO. D/E = הפניה חיה לעמודות H/I "
+    if not has_agg:
+        b["A1"] = "בסיס 2026 - %s (מגיליון '%s': %s ישיר, נטו, שנתי)" % (CLIENT, SMG, LD)
+        b["D4"] = "יחידות 2026 (מקושר למכירות)"; b["E4"] = "₪ 2026 נטו (מקושר למכירות)"; b["H4"] = "בסיס 2026 ₪ (שנתי, נטו)"
+        b["A4"].comment = cm("עמודה A = ITEM NO. (אין מק\"ט בדוח NetSuite). D/E = הפניה חיה לעמודות H/I בגיליון '%s' "
+                             "(אותה שורה). Months=12, Discount=0 -> G/H = D/E בשורות פעילות." % SMG)
+    else:
+      b["A1"] = "בסיס 2026 - %s (מגיליון '%s': %s + %s, נטו, שנתי)" % (CLIENT, SMG, LD, LG)
+      b["D4"] = "יחידות 2026 (מקושר למאוחד)"; b["E4"] = "₪ 2026 נטו (מקושר למאוחד)"; b["H4"] = "בסיס 2026 ₪ (שנתי, נטו)"
+      b["A4"].comment = cm("עמודה A = מק\"ט (מ'כללי'), ולפריט שקיים רק ב-%s - ה-ITEM NO. D/E = הפניה חיה לעמודות H/I "
                          "בגיליון '%s' (אותה שורה). Months=12, Discount=0 -> G/H = D/E בשורות פעילות." % (LD, SMG))
+
+    # ---- מוצרים חדשים מרשימה מדויקת (כמו העריכה הידנית ב-PH): שורה לכל מוצר, יח'/₪ = קלט מהרשימה,
+    #      N = מספר המוצרים (קלט), יעד חדש = Σ שורות הרשימה (נוסחה), יעד קיים = סה"כ 2027 - חדש (נוסחה).
+    nl_rows = None
+    if new_items is not None:
+        bud = wb["תקציב 2027 " + code]
+        NF0 = info["rows"]["new_first"]
+        NH = NF0 - 2
+        assert bud["D4"].value == "משפחה" and bud["K4"].value == "דגל הוצאה (X)"
+        assert str(bud["S%d" % NH].value).startswith("תקציב 2027 יח'") and str(bud["T%d" % NH].value).startswith("תקציב 2027 ₪")
+        bud["D%d" % NH] = "שם מוצר (מקובץ תוספת מוצרים חדשים)"
+        bud["S%d" % NH] = "תקציב 2027 יח' (חדש) - מהרשימה"
+        bud["T%d" % NH] = "תקציב 2027 ₪ (חדש) - מהרשימה"
+        src_nm = "%s, גיליון '%s'" % (os.path.basename(a.new_list), NL["sheet"])
+        for k, it in enumerate(new_items):
+            r = NF0 + k
+            assert bud["A%d" % r].value == k + 1
+            ref = bud["K%d" % r]
+            for col, v in (("D", it["name"]), ("S", it["u"]), ("T", it["m"])):
+                c = bud["%s%d" % (col, r)]
+                c.value = v
+                c.font = copy.copy(ref.font); c.fill = copy.copy(ref.fill)
+            bud["D%d" % r].comment = cm("מוצר חדש מהרשימה: %s, שורה %d (%s יח' / ₪%s)."
+                                        % (src_nm, it["row"], fmt(it["u"]), fmt(it["m"], 2)))
+        nl_rows = (NF0, NF0 + len(new_items) - 1)
+        rS = "'תקציב 2027 %s'!$S$%d:$S$%d" % (code, nl_rows[0], nl_rows[1])
+        rT = "'תקציב 2027 %s'!$T$%d:$T$%d" % (code, nl_rows[0], nl_rows[1])
+        # יעדים: E13/E14 = קלט (סה"כ 2027); B11/B12 = Σ שורות הרשימה בלבד (קבועים - בלי הפניה מעגלית);
+        #         B9/B10 = סה"כ - חדש
+        p["B11"] = "=SUM(%s)" % rS
+        p["B12"] = "=SUM(%s)" % rT
+        p["B9"] = "=E13-Target_NewUnits_%s" % code
+        p["B10"] = "=E14-Target_NewMoney_%s" % code
+        for ref in ("B9", "B10", "B11", "B12"):
+            style_like(p[ref], p["B13"], p[ref].number_format)
+        p["B9"].comment = cm("נוסחה (כלל המשתמש): יעד קיים = סה\"כ 2027 (E13) פחות יעד חדש (B11).")
+        p["B10"].comment = cm("נוסחה (כלל המשתמש): יעד קיים = סה\"כ 2027 (E14) פחות יעד חדש (B12).")
+        p["B11"].comment = cm("נוסחה: Σ יח' של שורות הרשימה בגיליון 'תקציב 2027 %s' (S%d:S%d) - %d מוצרים מ-%s."
+                              % (code, nl_rows[0], nl_rows[1], len(new_items), src_nm))
+        p["B12"].comment = cm("נוסחה: Σ ₪ של שורות הרשימה בגיליון 'תקציב 2027 %s' (T%d:T%d) - %d מוצרים מ-%s."
+                              % (code, nl_rows[0], nl_rows[1], len(new_items), src_nm))
+        p["A7"] = "יעדי 2027 - סה\"כ (E13/E14, קלט מטבלת המשתמש); חדש = Σ רשימת המוצרים החדשים; קיים = סה\"כ פחות חדש"
+        p["B8"] = "יעד 2027 (מחושב)"
+        p["E8"] = "סה\"כ 2027 (קלט - טבלת המשתמש)"
+        p["E13"].comment = cm("קלט: סה\"כ 2027 יח' מטבלת המשתמש. יעד קיים (B9) = E13 - יעד חדש.")
+        p["E14"].comment = cm("קלט: סה\"כ 2027 ₪ מטבלת המשתמש. יעד קיים (B10) = E14 - יעד חדש.")
+        p["F14"].comment = cm("תמיד TRUE: יעד קיים מחושב כסה\"כ פחות חדש. נבדק גם בגיליון הבדיקות.")
+        p["G14"] = ("יעדים: סה\"כ %s / ₪%s (טבלת המשתמש); חדש = סה\"כ הרשימה המדויקת: %s יח' / ₪%s (%d מוצרים); "
+                    "קיים = סה\"כ פחות חדש: %s / ₪%s." % (fmt(T_["total_units"]), fmt(T_["total_money"]), fmt(nl_u),
+                                                       fmt(nl_m), len(new_items), fmt(T_["exist_units"]),
+                                                       fmt(T_["exist_money"])))
+        # N = מספר המוצרים ברשימה (קלט), C52 = B52 (כמו ב-PH)
+        p["B52"] = len(new_items)
+        style_like(p["B52"], p["B51"], "0")
+        p["C52"] = "=B52"
+        p["G52"] = ("מספר המוצרים החדשים = %d לפי הרשימה המדויקת של המשתמש (%s). כלל ה-80%% (B53) לא בשימוש."
+                    % (len(new_items), src_nm))
+        p["G53"] = "לא בשימוש - המוצרים החדשים, הכמויות והסכומים נלקחו מהרשימה המדויקת."
+        p["B53"].comment = cm("לא בשימוש בערוץ זה: N והכמויות/סכומים מהרשימה המדויקת.")
+        # טבלת ייחוס: ערכי טבלת המשתמש המקוריים
+        R0 = 69
+        p["A%d" % R0] = "ייחוס: טבלת יעדי 2027 המקורית של המשתמש (לא בשימוש בחישוב)"
+        style_like(p["A%d" % R0], p["A63"])
+        hdr = ["מדד", "קיים (טבלה)", "חדש (טבלה)", "קיים + חדש (טבלה)", "חדש לפי הרשימה (בשימוש)", "קיים בשימוש (סה\"כ - רשימה)"]
+        for j, h in enumerate(hdr):
+            c = p.cell(R0 + 1, 1 + j, h); style_like(c, p["A64"])
+        for i, (lbl, ek, nk, tk, cur_new, cur_ex, nf) in enumerate((
+                ("יחידות", "exist_units", "new_units", "total_units", "=Target_NewUnits_%s" % code,
+                 "=Target_ExistUnits_%s" % code, p["B9"].number_format),
+                ("₪", "exist_money", "new_money", "total_money", "=Target_NewMoney_%s" % code,
+                 "=Target_ExistMoney_%s" % code, p["B10"].number_format))):
+            r = R0 + 2 + i
+            p.cell(r, 1, lbl).font = copy.copy(p["A65"].font)
+            for j, v in enumerate((TB[ek], TB[nk], "=B%d+C%d" % (r, r), cur_new, cur_ex)):
+                c = p.cell(r, 2 + j, v)
+                style_like(c, p["B13"] if (isinstance(v, str)) else p["B51"], nf)
+        p["A%d" % (R0 + 4)] = ('="הפרש הרשימה מול הטבלה (חדש): "&TEXT(ROUND(E{a}-C{a},0),"+#,##0;-#,##0;0")&" יח\' / "'
+                               '&TEXT(ROUND(E{b}-C{b},0),"+₪#,##0;-₪#,##0;₪0")&". בטבלה: קיים + חדש = "&TEXT(D{a},"#,##0")'
+                               '&" יח\' / "&TEXT(D{b},"₪#,##0")&" מול סה""כ "&TEXT(E13,"#,##0")&" / "&TEXT(E14,"₪#,##0")'
+                               '&" (פער "&TEXT(ROUND(E13-D{a},0),"+#,##0;-#,##0;0")&" יח\' / "&TEXT(ROUND(E14-D{b},0),"+₪#,##0;-₪#,##0;₪0")'
+                               '&"). לכן הקיים בשימוש מול הטבלה: "&TEXT(ROUND(F{a}-B{a},0),"+#,##0;-#,##0;0")&" יח\' / "'
+                               '&TEXT(ROUND(F{b}-B{b},0),"+₪#,##0;-₪#,##0;₪0")&"."'
+                               .format(a=R0 + 2, b=R0 + 3))
+        p["A%d" % (R0 + 4)].font = copy.copy(p["G66"].font)
 
     # ---- מסקנות
     cn = wb["מסקנות " + code]
-    cn["A1"] = "מסקנות - %s 2026 (%s + %s) ומסגרת תקציב 2027 F1" % (CLIENT, LD, LG)
+    if has_agg:
+        cn["A1"] = "מסקנות - %s 2026 (%s + %s) ומסגרת תקציב 2027 F1" % (CLIENT, LD, LG)
+    else:
+        cn["A1"] = "מסקנות - %s 2026 (%s, NetSuite ישיר) ומסגרת תקציב 2027 F1" % (CLIENT, LD)
     orig = {r: cn.cell(r, 2).value for r in range(5, 11)}
     TX = lambda x, fm_="#,##0": f'TEXT({x},"{fm_}")'
     SX = lambda s: s.replace("_" + code, "")  # noqa: E731
     UD11, MD11 = f"SUM({RD(Z)})", f"SUM({RD(AA)})"
     UD, MD = f"SUM({RD(LU)})", f"SUM({RD(LM)})"
-    UG, MGs = f"SUM({RG(GU)})", f"SUM({RG(GM)})"
+    UG, MGs = (f"SUM({RG(GU)})", f"SUM({RG(GM)})") if has_agg else (None, None)
     UT, MT = f"'{SMG}'!$H$3", f"'{SMG}'!$I$3"
     J = MG("J")
     avgA = (f"(SUMIF('משפחות {code}'!$H$4:$H${fam_last},\"A\",'משפחות {code}'!$P$4:$P${fam_last})"
             f"/COUNTIF('משפחות {code}'!$H$4:$H${fam_last},\"A\"))")
-    new_lines = [
+    if not has_agg:
+        n_act = f"SUMPRODUCT(({MG('H')}>0)*({MG('I')}>0))"
+        new_lines = [
+            (f'="{CLIENT} 2026 (נטו, שנתי): ₪"&{TX(MT)}&" / "&{TX(UT)}&" יח\'. מקור יחיד: {LD} (NetSuite, {dr["customers"]} '
+             f'לקוחות, {dr["lines"]} שורות): 11 חודשים ₪"&{TX(MD11)}&" / "&{TX(UD11)}&" יח\', שנתי (×12/"&{MREF or 12}'
+             f'&") ₪"&{TX(MD)}&" / "&{TX(UD)}&" יח\'. אין גיליון מצרפי."'),
+            (f'="מחיר ממוצע 2026: ₪"&TEXT({MD}/{UD},"0.00")&". זיכויים/החזרות: {dr["neg_lines"]} שורות בדוח עם ערך שלילי '
+             f'- נכנסו נטו לפריט ("&COUNTIF(\'{SD}\'!$D${D0}:$Y${L1},"<0")&" תאי חודש שליליים אחרי סיכום). אין שורות '
+             f'בונוס/הנחה נפרדות. משלוח (M93): ₪"&TEXT(SUMIF({MG("C")},"M93",{MG("I")}),"#,##0")&" שנתי (נשאר בבסיס, כמו ב-PH)."'),
+            (f'="פריטים: "&COUNTA({MG("C")})&"; פעילים (יח\'>0 וגם ₪>0): "&{n_act}&"; ללא בסיס (סה""כ יח\' או ₪ <= 0, '
+             f'כולל החזרות נטו ופריטים במחיר 0): "&(COUNTA({MG("C")})-{n_act})&" פריטים, ₪"&TEXT({MT}-{act_m},"#,##0;-#,##0;0")'
+             f'&" / "&TEXT({UT}-{act_u},"#,##0;-#,##0;0")&" יח\' שנתי שלא נכנסו לבסיס."'),
+            orig[5],
+        ]
+        if new_items is not None:
+            new_lines.append(orig[6] + (
+                f'&" כל החדשים בסיווג A, לפי הרשימה המדויקת של המשתמש (חדש = הרשימה; קיים = סה""כ 2027 פחות חדש); '
+                f'ממוצע למוצר "&TEXT(Target_NewMoney_{code}/N_New_{code},"₪#,##0")&" ו-"'
+                f'&TEXT(Target_NewUnits_{code}/N_New_{code},"#,##0")&" יח\'."'))
+        else:
+            new_lines.append(orig[6])
+        new_lines.append(orig[9] + f'&IF(Neg_Fam_Count_{code}>0," אזהרה: "&Neg_Fam_Count_{code}&" משפחות עם תקציב שלילי."," אין משפחה עם תקציב שלילי.")')
+    else:
+      new_lines = [
         (f'="{CLIENT} 2026 (נטו, שנתי): ₪"&{TX(MT)}&" / "&{TX(UT)}&" יח\'. {LD} (NetSuite, {dr["customers"]} לקוחות): '
          f'11 חודשים ₪"&{TX(MD11)}&" / "&{TX(UD11)}&" יח\', שנתי (×12/"&{MREF or 12}&") ₪"&{TX(MD)}&" / "&{TX(UD)}&" יח\'; '
          f'{LG} (עמודות {GU}/{GM}): ₪"&{TX(MGs)}&" / "&{TX(UG)}&" יח\'."'),
@@ -558,7 +843,17 @@ def main():
         cn.row_dimensions[5 + i].height = 42
     for r in range(1, cn.max_row + 1):
         v = cn.cell(r, 2).value
-        if isinstance(v, str) and "נתוני המקור לפני הנחה" in v:
+        if isinstance(v, str) and "נתוני המקור לפני הנחה" in v and not has_agg:
+            cn.cell(r, 2, "הנחה 0%% ו-12 חודשים: הנתונים כבר נטו ושנתיים (%s = Amount (Net) ×12/11, כמו 107 בבתי מרקחת), "
+                          "ולכן בסיס 2026 = סה\"כ גיליון '%s' בשורות הפעילות." % (LD, SMG))
+        elif isinstance(v, str) and v.startswith('="בסיס שנתי = ערך עד סוף התקופה') and not has_agg:
+            cn.cell(r, 2, "בסיס שנתי = סה\"כ 2026 מגיליון המכירות כמו שהוא (Months=12): %s = ינו'-נוב' ×12/11 (המכירות "
+                          "נמשכות כל השנה, חסר דצמבר; ללא ×0.91)." % LD)
+        elif isinstance(v, str) and v.startswith('="מוצרים חדשים: N="') and new_items is not None:
+            cn.cell(r, 2, f'="מוצרים חדשים: N="&N_New_{code}&" לפי הרשימה המדויקת של המשתמש ({os.path.basename(a.new_list)}, '
+                          f'גיליון {NL["sheet"].strip()}); יח\' ו-₪ לכל מוצר = קלט מהרשימה (שורות {nl_rows[0]}-{nl_rows[1]} '
+                          f'בגיליון התקציב); כולם בסיווג A; כל מוצר = שורה אחת ללא מידות; חודש השקה לא משפיע (הסכומים קבועים)."')
+        elif isinstance(v, str) and "נתוני המקור לפני הנחה" in v:
             cn.cell(r, 2, "הנחה 0%% ו-12 חודשים: הנתונים כבר נטו ושנתיים (%s = Amount (Net) ×12/11, באישור המשתמש; "
                           "%s = %s/%s אחרי ×0.91 ו-×12/11 בגיליון המשתמש), ולכן בסיס 2026 = סה\"כ גיליון '%s' בשורות הפעילות."
                           % (LD, LG, GU, GM, SMG))
@@ -570,17 +865,25 @@ def main():
                           f'&" × ממוצע ₪ 2027 של משפחות A), תקרה {new_rows}); כולם בסיווג A; כל מוצר = שורה אחת ברמת '
                           f'משפחה (ללא מידות); חודש השקה ברירת מחדל 1."')
 
-    order = [SMG, SD, SG] + [s for s in wb.sheetnames if s not in (SMG, SD, SG)]
-    wb._sheets = [wb[s] for s in order]
-    wb.active = 0
-    # פונט אחיד (Arial) גם בתאי העזר שה-F1 משאיר בברירת המחדל (Calibri)
-    for w in wb:
+    if a.into:
+        mine = [SMG, SD] + ([SG] if has_agg else [])
+        order = pre_sheets + mine + [s for s in wb.sheetnames if s not in pre_sheets and s not in mine]
+        wb._sheets = [wb[s] for s in order]
+        new_ws = [wb[s] for s in wb.sheetnames if s not in pre_sheets]
+    else:
+        order = [SMG, SD, SG] + [s for s in wb.sheetnames if s not in (SMG, SD, SG)]
+        wb._sheets = [wb[s] for s in order]
+        wb.active = 0
+        new_ws = list(wb)
+    # פונט אחיד (Arial) גם בתאי העזר שה-F1 משאיר בברירת המחדל (Calibri) - רק בגיליונות שנבנו כאן
+    for w in new_ws:
         for row in w.iter_rows():
             for c in row:
                 if c.value is not None and c.font is not None and c.font.name != F.FONT:
                     fnt = copy.copy(c.font); fnt.name = F.FONT; c.font = fnt
     wb.save(a.out)
-    res = subprocess.run([sys.executable, RECALC, a.out, "300"], capture_output=True, text=True).stdout.strip()
+    res = None if a.no_final_recalc else subprocess.run(
+        [sys.executable, RECALC, a.out, "600" if a.into else "300"], capture_output=True, text=True).stdout.strip()
     print(json.dumps(dict(out=a.out, rows=len(rows), m_rows=(M0, M1), direct_rows=(D0, L1), agg_rows=(G0, G1),
                           direct=dict(items=len(items_d), lines=dr["lines"], customers=dr["customers"],
                                       neg_lines=dr["neg_lines"], raw=(dr["raw_u"], dr["raw_m"]),
@@ -590,7 +893,9 @@ def main():
                           both=both, only_direct=only_d, only_agg=sum(1 for d in rows if d["grp"] and not d_by_item.get(d["item"])),
                           matches=matches, rejected_loose=near_rej, sku_mismatch=sku_mismatch, sku_info=sku_info, new_rows=new_rows,
                           fam_last=fam_last, families=info["families"], skus=info["skus"], active=info["active"],
-                          checks_all=info["rows"]["checks_all"], recalc=res), ensure_ascii=False, indent=1, default=str))
+                          checks_all=info["rows"]["checks_all"], neg_cells=neg_cells,
+                          new_list=(dict(items=new_items, zeros=new_zeros, rows=nl_rows) if new_items is not None else None),
+                          targets=T_, recalc=res), ensure_ascii=False, indent=1, default=str))
 
 
 if __name__ == "__main__":
