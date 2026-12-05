@@ -122,11 +122,15 @@ CLIENTS = {
     "ONIL": dict(
         client="אתר אונליין",
         direct=dict(sheet="114 - IL online", label="114", first_row=3, bonus=None, normalize_months=11,
+                    exclude=("M92", "M93", "M94", "M95"),
                     title="114 - אתר אונליין (IL online): מכירות 2026 לפי פריט (NetSuite, ינואר-נובמבר)",
                     norm_note=("המשתמש ביקש לנרמל את מכר 2026 ×12/11 כבסיס להשוואה (חסר רק דצמבר). "
                                "ללא ×0.91 (Amount (Net) כבר נטו).")),
         agg=None,
+        # shipping_ytd: משלוחים 2026 עד נובמבר (המשתמש, מהבולם) -> נרמול ×12/11 -> % מסה"כ 2026 -> % × יעד 2027;
+        # יורד מהסה"כ (לא מוצרים) ומוצג כשורה תחתונה "הכנסות ממשלוחים". 20% חדש = מתקציב המוצרים.
         targets=dict(anchor_total=True, keep_price=False, new_share=0.2, total_units=71000, total_money=8000000,
+                     shipping_ytd=464139,
                      new_units=14200, new_money=1600000, exist_units=56800, exist_money=6400000,
                      table=dict(exist_units=56800, exist_money=6400000, new_units=14200, new_money=1600000)),
         new_pct_a=0.8, new_rows=50,
@@ -187,7 +191,7 @@ def read_direct(path, cfg):
             sys.exit("מבנה '%s' השתנה: עמודה %s = %r" % (cfg["sheet"], GL(CI("I") + 5 * k), h))
         if ws.cell(2, q0 + 5 * k).value != "Quantity" or ws.cell(2, q0 + 5 * k + 1).value != "Amount (Net)":
             sys.exit("מבנה '%s' השתנה בתתי-הכותרות של %s" % (cfg["sheet"], m))
-    items, bonus, raw_u, raw_m, neg, custs, lines = {}, None, 0.0, 0.0, 0, set(), 0
+    items, bonus, raw_u, raw_m, neg, custs, lines, excl = {}, None, 0.0, 0.0, 0, set(), 0, {}
     for r in range(cfg["first_row"], data_last + 1):
         key = norm(ws.cell(r, 6).value)
         if not key:
@@ -198,7 +202,9 @@ def read_direct(path, cfg):
         raw_u += sum(u); raw_m += sum(m)
         neg += any(x < 0 for x in u + m)
         custs.add(ws.cell(r, 2).value)
-        if cfg.get("bonus") and key == cfg["bonus"]:
+        if (cfg.get("bonus") and key == cfg["bonus"]) or key in cfg.get("exclude", ()):
+            ex = excl.setdefault(key, dict(name=ws.cell(r, 7).value, u=0, m=0))
+            ex["u"] += sum(u); ex["m"] += sum(m)
             bonus = (bonus or [[0] * 11, [0] * 11])
             bonus = [[a + b for a, b in zip(bonus[0], u)], [a + b for a, b in zip(bonus[1], m)]]
             continue
@@ -206,7 +212,7 @@ def read_direct(path, cfg):
         it["u"] = [a + b for a, b in zip(it["u"], u)]
         it["m"] = [a + b for a, b in zip(it["m"], m)]
         it["rows"] += 1
-    return dict(items=items, bonus=bonus, raw_u=raw_u, raw_m=raw_m, total_row=total_row,
+    return dict(items=items, bonus=bonus, excl=excl, raw_u=raw_u, raw_m=raw_m, total_row=total_row,
                 data_rows=(cfg["first_row"], data_last), neg_lines=neg, customers=len(custs), lines=lines)
 
 
@@ -376,7 +382,12 @@ def main():
         F.input_cell(ws1, "J2", nm_months, "0", "קלט: מספר החודשים שבדוח (ינואר-נובמבר = 11). " + D["norm_note"])
         MREF = f"'{SD}'!$J$2"
         wb.defined_names["DirectMonths_" + code] = DefinedName("DirectMonths_" + code, attr_text=f"'{SD}'!$J$2")
-    if dr["bonus"]:
+    if dr["bonus"] and D.get("exclude"):
+        ws1["A3"] = ("הושמטו שורות משלוח (לא קשור למוצרים; המשלוחים מתוקצבים בנפרד בפרמטרים): "
+                     + "; ".join("%s '%s' %s יח' / ₪%s" % (k, v["name"], fmt(v["u"]), fmt(v["m"], 2)) for k, v in dr["excl"].items())
+                     + ". סה\"כ הושמט: %s יח' / ₪%s. " % (fmt(sum(dr["bonus"][0])), fmt(sum(dr["bonus"][1]), 2))
+                     + (D.get("norm_note", "") if nm_months else ""))
+    elif dr["bonus"]:
         ws1["A3"] = "הושמטה שורת '%s' (%s יח' / ₪%s)." % (D["bonus"], fmt(sum(dr["bonus"][0])), fmt(sum(dr["bonus"][1])))
     elif dr["neg_lines"] == 0:
         ws1["A3"] = ("Quantity ו-Amount (Net) - נטו, ללא ×0.91. " + (D.get("norm_note", "") if nm_months else "ללא נרמול.")
@@ -690,6 +701,8 @@ def main():
                         fmt(T_["exist_money"])))
         extra += [
             (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E14) - ₪", "=Target_TotalMoney",
+             "='פרמטרים %s'!$E$14" % code, NFM, "eq") if not T_.get("shipping_ytd") else
+            (P_ + "קיים + חדש (מוצרים) + הכנסות ממשלוחים = סה\"כ 2027 (פרמטרים E14) - ₪", "=Target_TotalMoney+Ship_2027_%s" % code,
              "='פרמטרים %s'!$E$14" % code, NFM, "eq"),
         ] + ([
             (P_ + "מחיר ממוצע קיים 2027 = מחיר ממוצע 2026 (±0.5%; יח' קיים = ₪ קיים / מחיר 2026)",
@@ -699,8 +712,9 @@ def main():
             (P_ + "יעד קיים + יעד חדש = סה\"כ 2027 (פרמטרים E13) - יח'", "=Target_TotalUnits",
              "='פרמטרים %s'!$E$13" % code, NFU, "eq"),
         ]) + ([
-            (P_ + "יעד חדש = %d%% מסה\"כ 2027 (פרמטרים B15) - ₪" % round(T_["new_share"] * 100), "=Target_NewMoney",
-             "='פרמטרים %s'!$E$14*'פרמטרים %s'!$B$15" % (code, code), NFM, "eq"),
+            (P_ + "יעד חדש = %d%% מתקציב המוצרים 2027 (פרמטרים B15) - ₪" % round(T_["new_share"] * 100), "=Target_NewMoney",
+             ("=('פרמטרים %s'!$E$14-Ship_2027_%s)*'פרמטרים %s'!$B$15" % (code, code, code)) if T_.get("shipping_ytd")
+             else "='פרמטרים %s'!$E$14*'פרמטרים %s'!$B$15" % (code, code), NFM, "eq"),
         ] if T_.get("new_share") else [])
     else:
         tnote = ("יעדי 2027 מטבלת המשתמש: קיים %s יח' / ₪%s; חדש %s יח' / ₪%s (סה\"כ בטבלה %s / ₪%s)."
@@ -912,6 +926,56 @@ def main():
                         "קיים = סה\"כ פחות חדש (%s יח' / ₪%s)." % (
                             fmt(T_["total_units"]), fmt(T_["total_money"]), round(T_["new_share"] * 100),
                             fmt(T_["new_units"]), fmt(T_["new_money"]), fmt(T_["exist_units"]), fmt(T_["exist_money"])))
+        if T_.get("shipping_ytd"):
+            R = p.max_row + 2
+            p.cell(R, 1, "הכנסות ממשלוחים (לא קשור למוצרים) - יורד מהסה\"כ ומוצג כשורה תחתונה בגיליון התקציב")
+            style_like(p.cell(R, 1), p["A63"])
+            lines_ = [
+                ("משלוחים 2026 עד נובמבר (קלט - המשתמש, מהבולם)", T_["shipping_ytd"], "in", "Ship_YTD"),
+                ("משלוחים 2026 שנתי (× 12 / חודשי נתונים)", "=Ship_YTD_%s*12/DirectMonths_%s" % (code, code), "m", "Ship_2026"),
+                ("מכר מוצרים 2026 שנתי (בסיס, בלי שורות משלוח)", "=Base_Money_%s" % code, "m", None),
+                ("% משלוחים מסה\"כ 2026 (משלוחים / (מוצרים + משלוחים))",
+                 "=Ship_2026_%s/(Ship_2026_%s+Base_Money_%s)" % (code, code, code), "pct", "Ship_Pct"),
+                ("הכנסות ממשלוחים 2027 = % × סה\"כ 2027 (E14)", "=Ship_Pct_%s*E14" % code, "m", "Ship_2027"),
+                ("תקציב מוצרים 2027 = E14 - משלוחים (קיים + חדש)", "=E14-Ship_2027_%s" % code, "m", "Products_2027"),
+            ]
+            for i, (lbl, v, kind, nm_) in enumerate(lines_):
+                r = R + 1 + i
+                p.cell(r, 1, lbl).font = copy.copy(p["A9"].font)
+                c = p.cell(r, 2, v)
+                if kind == "in":
+                    style_like(c, p["B51"], p["B12"].number_format)
+                else:
+                    style_like(c, p["B13"], "0.00%" if kind == "pct" else p["B12"].number_format)
+                if nm_:
+                    wb.defined_names[nm_ + "_" + code] = DefinedName(nm_ + "_" + code, attr_text="'פרמטרים %s'!$B$%d" % (code, r))
+            p.cell(R + 1, 2).comment = cm("קלט: סכום המשלוחים בבולם ב-2026 עד עכשיו (ינואר-נובמבר), לפי המשתמש.")
+            p.cell(R + 1, 7, "שורות המשלוח בדוח (M92-M95) הוצאו מבסיס המוצרים - ראה גיליון '%s' A3." % SD)
+            p["B12"] = "=Products_2027_%s*B15" % code
+            p["B10"] = "=Products_2027_%s-Target_NewMoney_%s" % (code, code)
+            p["B12"].comment = cm("נוסחה: ₪ חדש = תקציב המוצרים 2027 (E14 פחות משלוחים) × B15.")
+            p["B10"].comment = cm("נוסחה: ₪ קיים = תקציב המוצרים 2027 (E14 פחות משלוחים) פחות חדש.")
+            p["F14"] = "=ABS(B14+Ship_2027_%s-E14)<0.01" % code
+            p["F8"] = "מוצרים + משלוחים = סה\"כ?"
+            p["A14"] = "סה\"כ 2027 מוצרים - ₪ (בלי משלוחים)"
+            p["G14"] = ('="יעדים (המשתמש): סה""כ 2027 %s יח\' / ₪%s כולל משלוחים. משלוחים: "&TEXT(Ship_Pct_%s,"0.0%%")'
+                        '&" מסה""כ 2026 -> ₪"&TEXT(Ship_2027_%s,"#,##0")&"; מוצרים ₪"&TEXT(Products_2027_%s,"#,##0")'
+                        '&": %d%% חדש (₪"&TEXT(B12,"#,##0")&"), קיים ₪"&TEXT(B10,"#,##0")&"."'
+                        % (fmt(T_["total_units"]), fmt(T_["total_money"]), code, code, code, round(T_["new_share"] * 100)))
+            p["A7"] = "יעדי 2027 - סה\"כ (E13/E14) = קלט; משלוחים יורדים מהסה\"כ (שורות למטה); חדש = B15 × מוצרים; קיים = מוצרים - חדש"
+            bud = wb["תקציב 2027 " + code]
+            tr = next(r for r in range(bud.max_row, 1, -1) if bud.cell(r, 2).value == 'סה"כ 2027')
+            bud.cell(tr, 2, 'סה"כ 2027 מוצרים')
+            r1, r2 = tr + 3, tr + 4
+            bud.cell(r1, 2, "הכנסות ממשלוחים (לא קשור למוצרים)")
+            bud.cell(r1, 20, "=Ship_2027_%s" % code)
+            bud.cell(r2, 2, 'סה"כ תקציב 2027 כולל משלוחים')
+            bud.cell(r2, 20, "=T%d+T%d" % (tr, r1))
+            for rr in (r1, r2):
+                for c in range(1, 22):
+                    style_like(bud.cell(rr, c), bud.cell(tr, c), bud.cell(tr, c).number_format)
+            bud.cell(r1, 2).comment = cm("משלוחים 2026 (₪%s עד נובמבר, המשתמש) נורמלו לשנה; ה-%% מסה\"כ 2026 הושלך על יעד 2027. "
+                                         "= פרמטרים Ship_2027." % fmt(T_["shipping_ytd"]))
         if T_.get("growth_note"):
             p["G15"] = T_["growth_note"]
             p["G15"].font = copy.copy(p["G14"].font)
