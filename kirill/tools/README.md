@@ -201,3 +201,11 @@ python3 tools/build_channel_summary.py --dir outputs --out "outputs/2026-12-05-�
 ```
 python3 tools/build_budget_summary.py --dir outputs --out "outputs/סיכום תקציב.xlsx"
 ```
+
+### מדריך PDF (05/12/26)
+
+`build_manual.py` בונה את "outputs/מדריך תקציב 2027.pdf" (HTML -> PDF דרך Chromium): קבצים, שיטה, חישוב לכל ערוץ, איך משנים נתונים, עם מסכים שמצוירים מהקבצים עצמם. להריץ מחדש אחרי שינויים.
+
+```
+python3 tools/build_manual.py --dir outputs --out "outputs/מדריך תקציב 2027.pdf"
+```
