@@ -931,7 +931,7 @@ def build(args):
     for d in D:
         neg = [it for it in d["items"] if not (it["u"] > 0 and it["m"] > 0)]
         if neg:
-            facts.append("%s: %d שורות X הוצאו מהבסיס (%s), סה\"כ ₪%s. הבסיס לחלוקה הוא הפריטים הפעילים בלבד."
+            facts.append("%s: %d שורות X הוצאו מהבסיס (%s), סה\"כ ₪%s. הבסיס לחלוקה הוא הפריטים הפעילים בלבד (החלטת המשתמש: לא לכלול את ההנחות)."
                          % (d["name"], len(neg), ", ".join("%s ₪%s" % (it["item"], format(it["m"], ",.2f"))
                                                           for it in neg),
                             format(sum(it["m"] for it in neg), ",.2f")))
