@@ -209,3 +209,14 @@ python3 tools/build_budget_summary.py --dir outputs --out "outputs/סיכום ת
 ```
 python3 tools/build_manual.py --dir outputs --out "outputs/מדריך תקציב 2027.pdf"
 ```
+
+## build_units_summary.py — סיכום כמויות 2026-2027 (יחידות בלבד)
+```
+python3 tools/build_units_summary.py --dir outputs --out "outputs/סיכום כמויות 2026-2027.xlsx"
+```
+- One list for all channels (21 columns), consolidated by ITEM NO.: a family row (SUBTOTAL) with the SKUs grouped under it.
+- 2026 units = the normalized base used in each budget. 2027 units = the budget for existing products.
+- Families and SKUs are sorted by 2027 units, largest to smallest.
+- Consolidated label: family class by cumulative share of 2027 units (80/95). Size within the family is 1/2/3 (50/85). X = no 2027 budget.
+- Per-channel columns are grouped and hidden. New products are listed at the bottom.
+- Checks I5:I6: Σ 2026 = Σ base, and Σ 2027 = Σ existing targets for all channels.
