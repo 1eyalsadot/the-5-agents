@@ -36,3 +36,26 @@
 **נבחר:** Consolidated multi-source file (no single source). Uriel and Medix could not be verified online, and no deal news was found.
 **קובץ ב-Content:** NEW-MEDIX-research.md
 ---
+
+## 2026-12-08 14:30 | NEW MEDIX follow-up: manufacturer + clinic model (Uriel = orthopedic product maker, Medix = physio clinics)
+**מילות מפתח:** Medix, Uriel, אוריאל, Ottobock patient care, Össur ForMotion, Embla Medical, Hanger, Fresenius, Bauerfeind, medi, Dr. Scholl's kiosk, in-clinic dispensing, DME, Stark, AMA 9.6.4, NYSED PT product sales, CPTA conflict of interest, קוד אתי פיזיותרפיה, המועצה העליונה לפיזיותרפיה, חוק ציוד רפואי, אמ"ר, הוועדה לבדיקת הטעיית הציבור, Neo G CSP, physio approved, recommended by physiotherapists
+**שאילתות שנעשו:** "Ottobock patient care clinics acquisition owns O&P clinics", "Hanger Inc patient care clinics and products distribution segment", "Fresenius Medical Care vertical integration products and dialysis clinics", "Össur acquires O&P clinics patient care strategy", "APTA position physical therapists selling products to patients conflict of interest guidelines", "Chartered Society of Physiotherapy endorsement of products policy commercial", "קוד אתי פיזיותרפיה עמותה ישראלית לפיזיותרפיה מכירת מוצרים ניגוד עניינים", "פרסומת אביזרים ותכשירים רפואיים אמ"ר משרד הבריאות נוהל פרסום", "in-office DME dispensing orthotics physical therapy clinic Stark law patient freedom of choice notice", "חוק ציוד רפואי התשע"ב 2012 רישום אמ"ר", "developed with physiotherapists / recommended by physiotherapists insoles", "Bauerfeind OR medi own retail stores clinics", "Hanger taken private Patient Square", "Ottobock IPO 2025 patient care share of revenue", "כללית פארם מכבי פארם מוצרים אורתופדיים", "חוק הסדרת העיסוק במקצועות הבריאות פרסומת פיזיותרפיה", "Össur ForMotion neutrality", "Neo G Chartered Society of Physiotherapy partnership", "Dr. Scholl's kiosk", "FTC Otto Bock Freedom divestiture"
+**מקורות שנמצאו:**
+- [Ottobock – 2025 results](https://corporate.ottobock.com/en/media/news/record-results-for-ottobock-2025) - איכות: ⭐⭐⭐⭐⭐ - Patient Care 41.9% of revenue
+- [Ottobock – Blatchford Norway acquisition](https://corporate.ottobock.com/en/media/newsroom/ottobock-continues-strategic-expansion-of-its-patient-care-network-with-acquisition) - איכות: ⭐⭐⭐⭐⭐
+- [Össur – business model](https://www.ossur.com/global/investor-relations/our-business/our-business-model) - איכות: ⭐⭐⭐⭐⭐ - quote on reliance on prescribers
+- [Hanger 10-K FY2021 (SEC)](https://www.sec.gov/Archives/edgar/data/722723/000072272322000006/hngr-20211231.htm) - איכות: ⭐⭐⭐⭐⭐
+- [AMA Code 9.6.4 – sale of health-related products](https://code-medical-ethics.ama-assn.org/ethics-opinions/sale-health-related-products) - איכות: ⭐⭐⭐⭐⭐ - fetched and verified
+- [NYSED – sale of products in PT office](https://www.op.nysed.gov/professions/physical-therapists/practice-alerts/sale-of-products-in-a-physical-therapy-office) - איכות: ⭐⭐⭐⭐ - 503 on fetch, snippets only
+- [CPTA Alberta – conflict of interest](https://www.cpta.ab.ca/for-physiotherapists/regulatory-expectations/standards-of-practice/conflict-of-interest/) - איכות: ⭐⭐⭐⭐
+- [Israeli physio ethics code 2018 (BGU PDF)](https://in.bgu.ac.il/fohs/Recanati_School/physiotherapy/Documents/קוד_אתי_2018.pdf) - איכות: ⭐⭐⭐⭐ - redirect, full clauses NOT read
+- [Medical Equipment Law 2012 (Knesset)](https://fs.knesset.gov.il/18/law/18_lsr_300799.pdf) - איכות: ⭐⭐⭐⭐⭐
+- [MoH Committee for Examining Public Deception](https://www.gov.il/he/departments/units/committee-deception) - איכות: ⭐⭐⭐⭐ - 403 on fetch, snippets only
+- [Maccabi – wrist brace eligibility](https://www.maccabi4u.co.il/eligibilites/4108/) - איכות: ⭐⭐⭐⭐ - physio referral, agreement suppliers only
+- [CSP – Neo G partnership](https://csp.org.uk/node/1078843) - איכות: ⭐⭐⭐⭐⭐
+- [CSP – endorsement policy](https://acptr.csp.org.uk/node/1341581) - איכות: ⭐⭐⭐⭐⭐ - excludes commercial opportunities
+- [FTC – Otto Bock merger unwound](https://www.ftc.gov/news-events/press-releases/2019/11/ftc-commissioners-unanimously-find-consummated-merger) - איכות: ⭐⭐⭐⭐⭐
+- [Foot & Ankle Center – Dr. Scholl's critique](https://footankle.com/a-review-of-dr-scholls-custom-fit-arch-supports-and-foot-mapping-machine/) - איכות: ⭐⭐⭐ - opinion from a podiatry practice
+**נבחר:** Multi-source section appended. Ottobock (main precedent), AMA 9.6.4 (in-clinic sales norms) and Neo G/CSP (endorsement wording) were the strongest. Not found: Israeli manufacturer-owns-clinic case, physio-specific Israeli advertising rules, Israeli disclosure duty, APTA product-endorsement policy, "physio-approved" rulings.
+**קובץ ב-Content:** NEW-MEDIX-research.md (section "## Follow-up: manufacturer + clinic model")
+---
