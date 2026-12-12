@@ -12,6 +12,8 @@ python3 tools/build_budget_summary.py --dir outputs --out "outputs/סיכום ת
 """
 import argparse, os, subprocess, sys, tempfile
 import openpyxl
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_units_summary as bus  # noqa: E402
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.utils import get_column_letter as GL
@@ -47,6 +49,16 @@ def read_all(d):
                 if isinstance(nm, str) and nm.startswith("מוצר חדש #") and isinstance(b.cell(rr, 20).value, (int, float)):
                     dn = b.cell(rr, 4).value
                     new.append((dn if dn and dn != "שם משפחה (להשלמה)" else nm, b.cell(rr, 5).value, b.cell(rr, 19).value, b.cell(rr, 20).value))
+            # מק"טים שמשויכים בסיכומים למשפחה אחרת (build_units_summary.canon, למשל 364XL+) - מעבירים את הכמות/₪
+            for rr in range(5, b.max_row + 1):
+                if b.cell(rr, 25).value == "SKU":
+                    it, nm0, f0 = bus.k_(b.cell(rr, 3).value), b.cell(rr, 2).value, key(b.cell(rr, 4).value)
+                    f1 = bus.canon(it, nm0, f0)[1]
+                    if f1 != f0:
+                        u, m = b.cell(rr, 19).value or 0, b.cell(rr, 20).value or 0
+                        fams[f0][1] -= u; fams[f0][2] -= m
+                        tgt = fams.setdefault(f1, [fams[f0][0], 0, 0])
+                        tgt[1] += u; tgt[2] += m
             ch[c] = dict(fam=fams, new=new, label=c, file=fn)
     wb = openpyxl.load_workbook(os.path.join(d, "DIS DEC26.xlsx"), data_only=True)
     for sh in wb.sheetnames[2:14]:

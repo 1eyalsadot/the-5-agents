@@ -30,6 +30,16 @@ def k_(v):
     return re.sub(r"\s+", " ", str(v).strip())
 
 
+def canon(item, name, fam):
+    """מוצר שמופיע בקבצים תחת ITEM NO./משפחה שגויים -> המק"ט והמשפחה הנכונים בסיכומים.
+    364XL+ (מפריד בוהן עם רצועה) הוא מוצר נפרד מ-364 XL, במידה אחת בלבד: '364XL+ 0- לא פעיל', '364 XL+ 0'
+    ושורות '364 XL' ששמן מתחיל ב-'364XL+' (SP/BE) -> '364XL+ 0' במשפחה '364XL+'."""
+    n = (name or "").replace(" ", "")
+    if item.startswith("364XL+") or item.startswith("364 XL+") or (item == "364 XL" and n.startswith("364XL+")):
+        return "364XL+ 0", "364XL+"
+    return item, fam
+
+
 def read(d):
     ch, chk = {}, {}
     for fn, codes in F1:
@@ -39,7 +49,8 @@ def read(d):
             skus, new = [], []
             for r in range(5, b.max_row + 1):
                 if b.cell(r, 25).value == "SKU":
-                    skus.append((k_(b.cell(r, 3).value), b.cell(r, 2).value, k_(b.cell(r, 4).value),
+                    skus.append((*canon(k_(b.cell(r, 3).value), b.cell(r, 2).value, k_(b.cell(r, 4).value))[:1], b.cell(r, 2).value,
+                                 canon(k_(b.cell(r, 3).value), b.cell(r, 2).value, k_(b.cell(r, 4).value))[1],
                                  b.cell(r, 12).value or 0, b.cell(r, 19).value or 0,
                                  b.cell(r, 13).value or 0, b.cell(r, 20).value or 0))
                 nm = b.cell(r, 2).value
@@ -57,7 +68,8 @@ def read(d):
         r = 19
         while ws.cell(r, 2).value != 'סה"כ מוצרים קיימים':
             if ws.cell(r, 7).value not in (None, "") and isinstance(ws.cell(r, 20).value, (int, float)):
-                skus.append((k_(ws.cell(r, 1).value), ws.cell(r, 2).value, k_(ws.cell(r, 3).value),
+                skus.append((*canon(k_(ws.cell(r, 1).value), ws.cell(r, 2).value, k_(ws.cell(r, 3).value))[:1], ws.cell(r, 2).value,
+                             canon(k_(ws.cell(r, 1).value), ws.cell(r, 2).value, k_(ws.cell(r, 3).value))[1],
                              ws.cell(r, 13).value or 0, ws.cell(r, 20).value or 0,
                              ws.cell(r, 14).value or 0, ws.cell(r, 21).value or 0))
             nm = ws.cell(r, 2).value

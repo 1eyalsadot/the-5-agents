@@ -254,3 +254,8 @@ python3 tools/build_dec26_summary.py --dir outputs --out "outputs/סיכום ת�
   - '213 CTS' is split half 213CTSR, half 213CTSL.
   - A name that is an existing ITEM NO., or has no family, is not split.
   - New products without a name: one row per channel.
+- **364XL+** (toe separator with strap) is a separate product from 364 XL and comes in one size only.
+  - `build_units_summary.canon` merges these into the ITEM NO. "364XL+ 0" in family "364XL+": "364XL+ 0- לא פעיל", "364 XL+ 0", and SP/BE rows of "364 XL" whose name starts with "364XL+".
+  - This applies in every summary file, including the ABC sheets.
+  - The new product "364 XL+" is mapped to that item and is not split by size.
+  - The channel budget files themselves were not changed (the item stays in the 364 block there).

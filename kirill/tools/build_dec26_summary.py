@@ -22,6 +22,7 @@ import build_units_summary as bus  # noqa: E402
 
 RECALC = "/mnt/skills/public/xlsx/scripts/recalc.py"
 SPLIT_HALF = {"213 CTS": [("213CTSR", 0.5), ("213CTSL", 0.5)]}
+NEW_ALIAS = {"364 XL+": "364XL+ 0"}   # 364XL+ = מוצר נפרד מ-364 XL, במידה אחת בלבד
 FN = "Arial"
 F = lambda **k: Font(name=FN, size=k.pop("size", 10), **k)
 thin = Side(style="thin", color="BFBFBF"); BD = Border(left=thin, right=thin, top=thin, bottom=thin)
@@ -181,6 +182,8 @@ def match_new(name, sku, fams):
     key = bus.k_(name)
     if key in SPLIT_HALF:
         return "half", [(f, w) for f, w in SPLIT_HALF[key] if f in fams]
+    if NEW_ALIAS.get(key) in sku:
+        return "sku", [(NEW_ALIAS[key], 1.0)]
     if key in sku:
         return "sku", [(key, 1.0)]
     if key in fams:
@@ -220,7 +223,7 @@ def sheet_new(wb, ch, codes, sku, fams, new_tot):
     n = len(codes)
     CU = len(cols) + 1; LAST = CU + n - 1
     hdr_rows(ws, H, cols, [(CU, LAST, "יח' 2027 לפי ערוץ (לפני פירוק)", [ch[c]["label"] for c in codes])], LAST)
-    MODE = {"half": "חצי ימין / חצי שמאל, לפי מידות", "fam": "לפי מידות המשפחה", "sku": "מק\"ט קיים - בלי פירוק",
+    MODE = {"half": "חצי ימין / חצי שמאל, לפי מידות", "fam": "לפי מידות המשפחה", "sku": "מק\"ט קיים / מידה אחת - בלי פירוק",
             "none": "אין משפחה קיימת - בלי פירוק"}
     r = H + 2
     first = r
@@ -231,7 +234,7 @@ def sheet_new(wb, ch, codes, sku, fams, new_tot):
         gr = r
         grp_rows.append(gr)
         U, M = sum(g["u"].values()), sum(g["m"].values())
-        ws.cell(gr, 1, k); ws.cell(gr, 2, " + ".join(t for t, _ in targets) if mode != "none" else "-")
+        ws.cell(gr, 1, k); ws.cell(gr, 2, (sku[targets[0][0]]["f"] if mode == "sku" else " + ".join(t for t, _ in targets)) if mode != "none" else "-")
         ws.cell(gr, 3, MODE[mode]); ws.cell(gr, 5, U); ws.cell(gr, 6, M)
         ws.cell(gr, 7, '=IF(E%d=0,"",F%d/E%d)' % (gr, gr, gr)); ws.cell(gr, 8, len(g["u"]))
         for j, c in enumerate(codes):
