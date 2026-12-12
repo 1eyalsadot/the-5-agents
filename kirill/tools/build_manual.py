@@ -177,9 +177,9 @@ figcaption { font-size: 8.8pt; color:#444; margin-top:3px; }
 
 def build(d):
     S = lambda *a, **k: screen(d, *a, **k)
-    F_MAIN, F_PH, F_CO, F_ON, F_DIS = ("2026-12-04-תקציב-2027-SP-BE-ME.xlsx", "תקציב PAR-PHS-ORT.xlsx",
-                                       "CLA-OTH תקציב.xlsx", "ONIL תקציב.xlsx", "DIS.xlsx")
-    F_SUM1, F_SUM2 = "2026-12-05-סיכום-תקציב-2027-ערוצים.xlsx", "סיכום תקציב.xlsx"
+    F_MAIN, F_PH, F_CO, F_ON, F_DIS = ("2026-12-04-תקציב-2027-SP-BE-ME DEC26.xlsx", "תקציב PAR-PHS-ORT DEC26.xlsx",
+                                       "CLA-OTH תקציב DEC26.xlsx", "ONIL תקציב DEC26.xlsx", "DIS DEC26.xlsx")
+    F_SUM1, F_SUM2 = "2026-12-05-סיכום-תקציב-2027-ערוצים DEC26.xlsx", "סיכום תקציב DEC26.xlsx"
     today = dt.date.today().strftime("%d/%m/%Y")
     H = []
     a = H.append

@@ -212,7 +212,7 @@ python3 tools/build_manual.py --dir outputs --out "outputs/מדריך תקציב
 
 ## build_units_summary.py — סיכום כמויות 2026-2027 (יחידות בלבד)
 ```
-python3 tools/build_units_summary.py --dir outputs --out "outputs/סיכום כמויות 2026-2027.xlsx"
+python3 tools/build_units_summary.py --dir outputs --out "outputs/סיכום כמויות 2026-2027 DEC26.xlsx"
 ```
 - One list for all channels (21 columns), consolidated by ITEM NO.: a family row (SUBTOTAL) with the SKUs grouped under it.
 - 2026 units = the normalized base used in each budget. 2027 units = the budget for existing products.
@@ -220,3 +220,37 @@ python3 tools/build_units_summary.py --dir outputs --out "outputs/סיכום כ�
 - Consolidated label: family class by cumulative share of 2027 units (80/95). Size within the family is 1/2/3 (50/85). X = no 2027 budget.
 - Per-channel columns are grouped and hidden. New products are listed at the bottom.
 - Checks I5:I6: Σ 2026 = Σ base, and Σ 2027 = Σ existing targets for all channels.
+
+## DEC26 — adopting the user's manual changes (12/2026)
+All final files now end in ` DEC26` (budgets, summaries, units file, manual). The tools read the DEC26 names.
+
+### build_dec26.py
+```
+python3 tools/build_dec26.py --user-main <SP-BE-ME from the user> --user-co <CLA-OTH from the user> --prev <folder with the previous version> --out outputs
+```
+- Adopts the manual changes made in the families sheets: manual adjustment %, and classes typed by hand (including X, which sets the family to 0).
+- Does **not** close to the money target. Shift (params B29/C29) is replaced with a fixed value from the previous version, so families that were not touched stay exactly as they were.
+- Renames, keeping the base and data of the old family:
+  - SP: 60 → 61
+  - BE: 20 ↔ 202
+- Restores the O/P links in the families sheet that were overwritten, and turns a lowercase class into uppercase.
+- Checks:
+  - Checks 4/5 (Σ = target) become info only: column D shows the gap from target.
+  - Checks 8/9/19/20 allow a manual X.
+- PAR-PHS-ORT, ONIL and DIS are copied as-is under the new name.
+- channel / budget / units summaries: `exist` is now the actual Σ budget (checks B4/B5), not the target.
+
+### build_dec26_summary.py → "סיכום תקציב DEC26.xlsx"
+```
+python3 tools/build_dec26_summary.py --dir outputs --out "outputs/סיכום תקציב DEC26.xlsx"
+```
+- Sheets from build_budget_summary: channel table, ABC by money, ABC by units.
+- **איחוד משפחות ומידות**:
+  - Each family across all channels, with its consolidated size spread (ITEM NO.).
+  - Columns: units and ₪ for 2026 and 2027, average price, size share within the family.
+  - Sorted by 2027 units.
+- **מוצרים חדשים - איחוד**:
+  - New products with a name are consolidated across channels and split into sizes by the "size share" in the families sheet.
+  - '213 CTS' is split half 213CTSR, half 213CTSL.
+  - A name that is an existing ITEM NO., or has no family, is not split.
+  - New products without a name: one row per channel.

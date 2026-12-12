@@ -11,7 +11,7 @@ build_units_summary.py - "סיכום כמויות 2026-2027": יחידות בל�
 מקורות: גיליונות 'תקציב 2027 XX' (עמודה Y = SKU: C ITEM NO., D משפחה, L בסיס 2026 יח', S תקציב 2027 יח')
 ובגיליונות המפיצים ב-DIS (שורות מידה: A ITEM NO., C משפחה, M בסיס יח', T תקציב יח').
 
-python3 tools/build_units_summary.py --dir outputs --out "outputs/סיכום כמויות 2026-2027.xlsx"
+python3 tools/build_units_summary.py --dir outputs --out "outputs/סיכום כמויות 2026-2027 DEC26.xlsx"
 """
 import argparse, os, re, subprocess, sys
 import openpyxl
@@ -19,8 +19,8 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter as GL
 
 RECALC = "/mnt/skills/public/xlsx/scripts/recalc.py"
-F1 = [("2026-12-04-תקציב-2027-SP-BE-ME.xlsx", ["SP", "BE", "ME"]), ("תקציב PAR-PHS-ORT.xlsx", ["PH", "ORT", "PHS"]),
-      ("CLA-OTH תקציב.xlsx", ["CLA", "OTH"]), ("ONIL תקציב.xlsx", ["ONIL"])]
+F1 = [("2026-12-04-תקציב-2027-SP-BE-ME DEC26.xlsx", ["SP", "BE", "ME"]), ("תקציב PAR-PHS-ORT DEC26.xlsx", ["PH", "ORT", "PHS"]),
+      ("CLA-OTH תקציב DEC26.xlsx", ["CLA", "OTH"]), ("ONIL תקציב DEC26.xlsx", ["ONIL"])]
 THA, THB, TS1, TS2 = 0.8, 0.95, 0.5, 0.85
 
 
@@ -40,14 +40,17 @@ def read(d):
             for r in range(5, b.max_row + 1):
                 if b.cell(r, 25).value == "SKU":
                     skus.append((k_(b.cell(r, 3).value), b.cell(r, 2).value, k_(b.cell(r, 4).value),
-                                 b.cell(r, 12).value or 0, b.cell(r, 19).value or 0))
+                                 b.cell(r, 12).value or 0, b.cell(r, 19).value or 0,
+                                 b.cell(r, 13).value or 0, b.cell(r, 20).value or 0))
                 nm = b.cell(r, 2).value
                 if isinstance(nm, str) and nm.startswith("מוצר חדש #") and isinstance(b.cell(r, 19).value, (int, float)):
                     dn = b.cell(r, 4).value
-                    new.append((dn if dn and dn != "שם משפחה (להשלמה)" else nm, b.cell(r, 19).value))
+                    new.append((dn if dn and dn != "שם משפחה (להשלמה)" else nm, b.cell(r, 19).value,
+                                b.cell(r, 20).value or 0, bool(dn and dn != "שם משפחה (להשלמה)")))
             ch[c] = dict(label=c, skus=skus, new=new)
-            chk[c] = (p["C9"].value, p["B9"].value)
-    wb = openpyxl.load_workbook(os.path.join(d, "DIS.xlsx"), data_only=True)
+            ck = wb["בדיקות " + c]   # B4 = Σ תקציב קיים יח' בפועל (DEC26: לא בהכרח = יעד)
+            chk[c] = (p["C9"].value, ck["B4"].value)
+    wb = openpyxl.load_workbook(os.path.join(d, "DIS DEC26.xlsx"), data_only=True)
     for sh in wb.sheetnames[2:14]:
         ws = wb[sh]
         skus, new = [], []
@@ -55,10 +58,11 @@ def read(d):
         while ws.cell(r, 2).value != 'סה"כ מוצרים קיימים':
             if ws.cell(r, 7).value not in (None, "") and isinstance(ws.cell(r, 20).value, (int, float)):
                 skus.append((k_(ws.cell(r, 1).value), ws.cell(r, 2).value, k_(ws.cell(r, 3).value),
-                             ws.cell(r, 13).value or 0, ws.cell(r, 20).value or 0))
+                             ws.cell(r, 13).value or 0, ws.cell(r, 20).value or 0,
+                             ws.cell(r, 14).value or 0, ws.cell(r, 21).value or 0))
             nm = ws.cell(r, 2).value
             if isinstance(nm, str) and nm.startswith("מוצר חדש #") and isinstance(ws.cell(r, 20).value, (int, float)):
-                new.append((nm, ws.cell(r, 20).value))
+                new.append((nm, ws.cell(r, 20).value, ws.cell(r, 21).value or 0, False))
             r += 1
         ch["DIS " + sh] = dict(label="DIS " + sh, skus=skus, new=new)
         chk["DIS " + sh] = (ws.cell(r, 13).value, ws.cell(r, 20).value)
@@ -79,7 +83,7 @@ def main():
     # איחוד לפי ITEM NO.
     sku = {}   # item -> dict(name, fam, u26{code}, u27{code})
     for c in codes:
-        for item, name, fam, u26, u27 in ch[c]["skus"]:
+        for item, name, fam, u26, u27, *_ in ch[c]["skus"]:
             s = sku.setdefault(item, dict(name=name, fam={}, u26={}, u27={}))
             s["fam"][fam] = s["fam"].get(fam, 0) + u27 + 1e-9
             s["u26"][c] = s["u26"].get(c, 0) + u26
@@ -221,7 +225,7 @@ def main():
         ws.cell(hr, 5, "=SUBTOTAL(9,E%d:E%d)" % (hr + 1, hr + len(lst)))
         for cc in range(1, 10):
             x = ws.cell(hr, cc); x.fill = NEWF; x.font = F(bold=True); x.border = BD; x.number_format = NU
-        for i, (nm, u) in enumerate(lst):
+        for i, (nm, u, *_) in enumerate(lst):
             rr = hr + 1 + i
             ws.cell(rr, 1, ch[c]["label"]); ws.cell(rr, 2, nm); ws.cell(rr, 3, "חדש"); ws.cell(rr, 5, u)
             for cc in range(1, 10):
@@ -254,7 +258,7 @@ def main():
     exp26 = sum(chk[c][0] for c in codes); exp27 = sum(chk[c][1] for c in codes)
     ws["H4"] = "בקרה מול קבצי התקציב"; ws["H4"].font = F(bold=True)
     ws["H5"] = "Σ יח' 2026 = Σ בסיס כל הערוצים (%s)" % format(round(exp26), ","); ws["I5"] = "=ABS(D%d-%r)<1" % (GT, round(exp26, 4))
-    ws["H6"] = "Σ יח' 2027 קיים = Σ יעדי קיים (%s)" % format(round(exp27), ","); ws["I6"] = "=ABS(E%d-%r)<1" % (GT, round(exp27, 4))
+    ws["H6"] = "Σ יח' 2027 קיים = Σ תקציב קיים בקבצים (%s)" % format(round(exp27), ","); ws["I6"] = "=ABS(E%d-%r)<1" % (GT, round(exp27, 4))
     for c in ("H5", "H6"):
         ws[c].font = F()
     for c in ("I5", "I6"):

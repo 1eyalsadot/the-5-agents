@@ -19,8 +19,8 @@ from openpyxl.comments import Comment
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 RECALC = "/mnt/skills/public/xlsx/scripts/recalc.py"
-F1 = [("2026-12-04-תקציב-2027-SP-BE-ME.xlsx", ["SP", "BE", "ME"]), ("תקציב PAR-PHS-ORT.xlsx", ["PH", "ORT", "PHS"]),
-      ("CLA-OTH תקציב.xlsx", ["CLA", "OTH"]), ("ONIL תקציב.xlsx", ["ONIL"])]
+F1 = [("2026-12-04-תקציב-2027-SP-BE-ME DEC26.xlsx", ["SP", "BE", "ME"]), ("תקציב PAR-PHS-ORT DEC26.xlsx", ["PH", "ORT", "PHS"]),
+      ("CLA-OTH תקציב DEC26.xlsx", ["CLA", "OTH"]), ("ONIL תקציב DEC26.xlsx", ["ONIL"])]
 ORDER_TAIL = ["CLA", "OTH", "ONIL"]
 
 
@@ -48,7 +48,7 @@ def read_all(d):
                     dn = b.cell(rr, 4).value
                     new.append((dn if dn and dn != "שם משפחה (להשלמה)" else nm, b.cell(rr, 5).value, b.cell(rr, 19).value, b.cell(rr, 20).value))
             ch[c] = dict(fam=fams, new=new, label=c, file=fn)
-    wb = openpyxl.load_workbook(os.path.join(d, "DIS.xlsx"), data_only=True)
+    wb = openpyxl.load_workbook(os.path.join(d, "DIS DEC26.xlsx"), data_only=True)
     for sh in wb.sheetnames[2:14]:
         ws = wb[sh]
         fams, new = {}, []
@@ -60,7 +60,7 @@ def read_all(d):
                 fams[k] = [ws.cell(rr, 4).value, ws.cell(rr, 20).value or 0, ws.cell(rr, 21).value or 0]
             elif isinstance(b2, str) and b2.startswith("מוצר חדש #") and isinstance(ws.cell(rr, 21).value, (int, float)):
                 new.append((b2, ws.cell(rr, 4).value, ws.cell(rr, 20).value, ws.cell(rr, 21).value))
-        ch["DIS " + sh] = dict(fam=fams, new=new, label=sh, file="DIS.xlsx")
+        ch["DIS " + sh] = dict(fam=fams, new=new, label=sh, file="DIS DEC26.xlsx")
     return ch
 
 

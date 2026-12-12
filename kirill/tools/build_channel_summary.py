@@ -19,18 +19,18 @@ from openpyxl.utils import get_column_letter as GL
 
 RECALC = "/mnt/skills/public/xlsx/scripts/recalc.py"
 F1_FILES = [
-    ("2026-12-04-תקציב-2027-SP-BE-ME.xlsx", [
+    ("2026-12-04-תקציב-2027-SP-BE-ME DEC26.xlsx", [
         ("SP", "סופר פארם", 6321430.70, "יעד SP = חלוקת ניתוח B (קיים = בסיס 2026, חדש = יעד סה\"כ פחות בסיס)"),
         ("BE", "BE", 1063106, "טבלת המשתמש: קיים 823,106 + חדש 240,000"),
         ("ME", "מאוחדת", 946934, "טבלת המשתמש: קיים 696,934 + חדש 250,000")]),
-    ("תקציב PAR-PHS-ORT.xlsx", [
+    ("תקציב PAR-PHS-ORT DEC26.xlsx", [
         ("PH", "בתי מרקחת", 3880000, "טבלת המשתמש: סה\"כ 3,880,000 (קיים 1,789,993 + רשימת חדשים 2,087,482 = 3,877,475; פער עיגול שאושר)"),
         ("ORT", "אורטופדיה", 2130000, "טבלת המשתמש: סה\"כ 2,130,000"),
         ("PHS", "פיזיותרפיה", 430000, "טבלת המשתמש: סה\"כ 430,000")]),
-    ("CLA-OTH תקציב.xlsx", [
+    ("CLA-OTH תקציב DEC26.xlsx", [
         ("CLA", "כללית", 3900000, "טבלת המשתמש: סה\"כ 3,900,000"),
         ("OTH", "Other", 350000, "טבלת המשתמש: סה\"כ 350,000 (לא יותר)")]),
-    ("ONIL תקציב.xlsx", [
+    ("ONIL תקציב DEC26.xlsx", [
         ("ONIL", "אתר אונליין", 8000000, "יעד המשתמש: 8,000,000 כולל הכנסות ממשלוחים")]),
 ]
 
@@ -51,7 +51,8 @@ def f1_channel(wb, code):
     if "Ship_2027_" + code in wb.defined_names:
         ref = wb.defined_names["Ship_2027_" + code].attr_text.split("!")[1].replace("$", "")
         extra = ("הכנסות ממשלוחים", 0, p[ref].value)
-    chk = dict(exist=(p["B9"].value, p["B10"].value), base=(p["C9"].value, p["C10"].value))
+    ck = wb["בדיקות " + code]   # DEC26: Σ תקציב קיים בפועל (לא בהכרח = יעד)
+    chk = dict(exist=(ck["B4"].value, ck["B5"].value), base=(p["C9"].value, p["C10"].value))
     return cls, (p["B11"].value, p["B12"].value), extra, chk
 
 
@@ -91,16 +92,16 @@ def main():
         if fn.startswith("תקציב PAR"):
             # DIS אחרי בתי מרקחת
             pass
-    dis = dis_channels(os.path.join(a.dir, "DIS.xlsx"))
+    dis = dis_channels(os.path.join(a.dir, "DIS DEC26.xlsx"))
     for sh, nm, cls, new, tgt, chk in dis:
         for i in (0, 1):
             assert abs(sum(cls[k][i] for k in "ABCX") - chk["exist"][i]) < 2, (sh, i)
     idx = next(i for i, r in enumerate(rows) if r["code"] == "CLA")
-    dis_rows = [dict(lvl=0, code="DIS", name="מפיצים (12)", dis_head=True, tgt=None, file="DIS.xlsx",
+    dis_rows = [dict(lvl=0, code="DIS", name="מפיצים (12)", dis_head=True, tgt=None, file="DIS DEC26.xlsx",
                      note="סכום 12 המפיצים; יעד לכל מפיץ מטבלת המשתמש (חדש = 5% מהיעד)")]
     for sh, nm, cls, new, tgt, chk in dis:
         dis_rows.append(dict(lvl=1, code="DIS", name=sh, cls=cls, new=new, extra=(None, 0, 0), tgt=tgt,
-                             note="טבלת המשתמש: " + format(tgt, ",.0f"), file="DIS.xlsx"))
+                             note="טבלת המשתמש: " + format(tgt, ",.0f"), file="DIS DEC26.xlsx"))
     rows[idx:idx] = dis_rows
 
     wb = openpyxl.Workbook()
