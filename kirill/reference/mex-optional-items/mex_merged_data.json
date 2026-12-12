@@ -11,7 +11,8 @@
   "image_file": "images/61.jpg",
   "azar_weight": "80gr",
   "azar_selected": true,
-  "azar_match_code": "61"
+  "azar_match_code": "61",
+  "cost_euro": 5.05
  },
  {
   "code": "61BL",
@@ -25,7 +26,8 @@
   "image_file": "images/61BL.jpg",
   "azar_weight": "80gr",
   "azar_selected": true,
-  "azar_match_code": "61BL"
+  "azar_match_code": "61BL",
+  "cost_euro": 5.05
  },
  {
   "code": "85",
@@ -39,7 +41,8 @@
   "image_file": "images/85.jpg",
   "azar_weight": "0.110gr",
   "azar_selected": true,
-  "azar_match_code": "85"
+  "azar_match_code": "85",
+  "cost_euro": 5.8
  },
  {
   "code": "85B",
@@ -53,7 +56,8 @@
   "image_file": "images/85B.jpg",
   "azar_weight": "0.110gr",
   "azar_selected": true,
-  "azar_match_code": "85B"
+  "azar_match_code": "85B",
+  "cost_euro": 5.8
  },
  {
   "code": "85K",
@@ -67,7 +71,8 @@
   "image_file": "images/85K.jpg",
   "azar_weight": "0.120gr",
   "azar_selected": true,
-  "azar_match_code": "85K"
+  "azar_match_code": "85K",
+  "cost_euro": 7.9
  },
  {
   "code": "95",
@@ -81,7 +86,8 @@
   "image_file": "images/95.jpg",
   "azar_weight": "0.85gr",
   "azar_selected": true,
-  "azar_match_code": "95"
+  "azar_match_code": "95",
+  "cost_euro": 3.1
  },
  {
   "code": "95B",
@@ -95,7 +101,8 @@
   "image_file": "images/95B.jpg",
   "azar_weight": "0.85gr",
   "azar_selected": true,
-  "azar_match_code": "95B"
+  "azar_match_code": "95B",
+  "cost_euro": 3.1
  },
  {
   "code": "95C",
@@ -109,7 +116,8 @@
   "image_file": "images/95C.png",
   "azar_weight": "0.85gr",
   "azar_selected": true,
-  "azar_match_code": "95C"
+  "azar_match_code": "95C",
+  "cost_euro": 3.1
  },
  {
   "code": "T25B",
@@ -123,7 +131,8 @@
   "image_file": "images/T25B.jpg",
   "azar_weight": "0.080gr",
   "azar_selected": true,
-  "azar_match_code": "T25B"
+  "azar_match_code": "T25B",
+  "cost_euro": 5.8
  },
  {
   "code": "T25C",
@@ -137,7 +146,8 @@
   "image_file": "images/T25C.jpg",
   "azar_weight": "0.080gr",
   "azar_selected": true,
-  "azar_match_code": "T25C"
+  "azar_match_code": "T25C",
+  "cost_euro": 5.8
  },
  {
   "code": "T25",
@@ -151,7 +161,8 @@
   "image_file": "images/T25.jpg",
   "azar_weight": "0.080gr",
   "azar_selected": true,
-  "azar_match_code": "T25"
+  "azar_match_code": "T25",
+  "cost_euro": 5.8
  },
  {
   "code": "202",
@@ -165,7 +176,8 @@
   "image_file": "images/202.jpg",
   "azar_weight": "0.50gr",
   "azar_selected": true,
-  "azar_match_code": "202"
+  "azar_match_code": "202",
+  "cost_euro": null
  },
  {
   "code": "21",
@@ -179,7 +191,8 @@
   "image_file": "images/21.jpg",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 5.5
  },
  {
   "code": "21B",
@@ -193,7 +206,8 @@
   "image_file": "images/21B.png",
   "azar_weight": "",
   "azar_selected": true,
-  "azar_match_code": "21B"
+  "azar_match_code": "21B",
+  "cost_euro": null
  },
  {
   "code": "237",
@@ -207,7 +221,8 @@
   "image_file": "images/237.jpg",
   "azar_weight": "0.045gr",
   "azar_selected": false,
-  "azar_match_code": "237"
+  "azar_match_code": "237",
+  "cost_euro": 4.65
  },
  {
   "code": "238",
@@ -221,7 +236,8 @@
   "image_file": "images/238.jpg",
   "azar_weight": "0.035gr",
   "azar_selected": true,
-  "azar_match_code": "238"
+  "azar_match_code": "238",
+  "cost_euro": 2.8
  },
  {
   "code": "078B",
@@ -235,7 +251,8 @@
   "image_file": "images/078B.jpg",
   "azar_weight": "0.320gr",
   "azar_selected": true,
-  "azar_match_code": "078B"
+  "azar_match_code": "078B",
+  "cost_euro": 16.5
  },
  {
   "code": "078G",
@@ -249,7 +266,8 @@
   "image_file": "images/078G.jpg",
   "azar_weight": "0.320gr",
   "azar_selected": true,
-  "azar_match_code": "078G"
+  "azar_match_code": "078G",
+  "cost_euro": 16.5
  },
  {
   "code": "T40B",
@@ -263,7 +281,8 @@
   "image_file": "images/T40B.jpg",
   "azar_weight": "0.80gr",
   "azar_selected": true,
-  "azar_match_code": "T40B"
+  "azar_match_code": "T40B",
+  "cost_euro": 10.95
  },
  {
   "code": "45",
@@ -277,7 +296,8 @@
   "image_file": "images/45.jpg",
   "azar_weight": "0.085gr",
   "azar_selected": true,
-  "azar_match_code": "45"
+  "azar_match_code": "45",
+  "cost_euro": 3.55
  },
  {
   "code": "45B",
@@ -291,7 +311,8 @@
   "image_file": "images/45B.jpg",
   "azar_weight": "0.085gr",
   "azar_selected": true,
-  "azar_match_code": "45B"
+  "azar_match_code": "45B",
+  "cost_euro": 3.55
  },
  {
   "code": "45EC",
@@ -305,7 +326,8 @@
   "image_file": "images/45EC.jpg",
   "azar_weight": "0.100gr",
   "azar_selected": true,
-  "azar_match_code": "45EC"
+  "azar_match_code": "45EC",
+  "cost_euro": 3.95
  },
  {
   "code": "35",
@@ -319,7 +341,8 @@
   "image_file": "images/35.jpg",
   "azar_weight": "0.070gr",
   "azar_selected": true,
-  "azar_match_code": "35"
+  "azar_match_code": "35",
+  "cost_euro": 3.55
  },
  {
   "code": "35B",
@@ -333,7 +356,8 @@
   "image_file": "images/35B.jpg",
   "azar_weight": "0.070gr",
   "azar_selected": true,
-  "azar_match_code": "35B"
+  "azar_match_code": "35B",
+  "cost_euro": 3.55
  },
  {
   "code": "35C",
@@ -347,7 +371,8 @@
   "image_file": "images/35C.png",
   "azar_weight": "0.070gr",
   "azar_selected": true,
-  "azar_match_code": "35C"
+  "azar_match_code": "35C",
+  "cost_euro": null
  },
  {
   "code": "388BL /R",
@@ -361,7 +386,8 @@
   "image_file": "images/388BL -R.png",
   "azar_weight": "0.80gr",
   "azar_selected": true,
-  "azar_match_code": "388BL /R"
+  "azar_match_code": "388BL /R",
+  "cost_euro": 9.1
  },
  {
   "code": "308",
@@ -375,7 +401,8 @@
   "image_file": "images/308.jpg",
   "azar_weight": "0.130gr",
   "azar_selected": true,
-  "azar_match_code": "308"
+  "azar_match_code": "308",
+  "cost_euro": 7.45
  },
  {
   "code": "3623",
@@ -389,7 +416,8 @@
   "image_file": "images/3623.jpg",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 5.1
  },
  {
   "code": "364S-L",
@@ -403,7 +431,8 @@
   "image_file": "images/364S-L.jpg",
   "azar_weight": "0.025gr",
   "azar_selected": true,
-  "azar_match_code": "364S-L"
+  "azar_match_code": "364S-L",
+  "cost_euro": 1.8
  },
  {
   "code": "364xl",
@@ -417,7 +446,8 @@
   "image_file": "images/364xl.jpg",
   "azar_weight": "0.030gr",
   "azar_selected": true,
-  "azar_match_code": "364xl"
+  "azar_match_code": "364xl",
+  "cost_euro": 1.8
  },
  {
   "code": "365sml",
@@ -431,7 +461,8 @@
   "image_file": "images/365sml.jpg",
   "azar_weight": "0.020gr",
   "azar_selected": true,
-  "azar_match_code": "365sml"
+  "azar_match_code": "365sml",
+  "cost_euro": 2.15
  },
  {
   "code": "364XL+",
@@ -445,7 +476,8 @@
   "image_file": "images/364XL+.png",
   "azar_weight": "0.020gw",
   "azar_selected": false,
-  "azar_match_code": "364XL+"
+  "azar_match_code": "364XL+",
+  "cost_euro": 3.5
  },
  {
   "code": "311",
@@ -459,7 +491,8 @@
   "image_file": "images/311.jpg",
   "azar_weight": "0.025gr",
   "azar_selected": true,
-  "azar_match_code": "311"
+  "azar_match_code": "311",
+  "cost_euro": 3.45
  },
  {
   "code": "313",
@@ -473,7 +506,8 @@
   "image_file": "images/313.jpg",
   "azar_weight": "0.025gr",
   "azar_selected": true,
-  "azar_match_code": "313"
+  "azar_match_code": "313",
+  "cost_euro": 4.25
  },
  {
   "code": "3674",
@@ -487,7 +521,8 @@
   "image_file": "images/3674.jpg",
   "azar_weight": "0.035gr",
   "azar_selected": true,
-  "azar_match_code": "3674"
+  "azar_match_code": "3674",
+  "cost_euro": 4.65
  },
  {
   "code": "3675",
@@ -501,7 +536,8 @@
   "image_file": "images/3675.jpg",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 3.8
  },
  {
   "code": "3672",
@@ -515,7 +551,8 @@
   "image_file": "images/3672.jpg",
   "azar_weight": "0.030gr",
   "azar_selected": true,
-  "azar_match_code": "3672"
+  "azar_match_code": "3672",
+  "cost_euro": 6.45
  },
  {
   "code": "362",
@@ -529,7 +566,8 @@
   "image_file": "images/362.jpg",
   "azar_weight": "0.035gr",
   "azar_selected": false,
-  "azar_match_code": "362"
+  "azar_match_code": "362",
+  "cost_euro": 4.9
  },
  {
   "code": "LF360",
@@ -543,7 +581,8 @@
   "image_file": "images/LF360.jpg",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 3.6
  },
  {
   "code": "LF370",
@@ -557,7 +596,8 @@
   "image_file": "images/LF370.jpg",
   "azar_weight": "0.025gr",
   "azar_selected": false,
-  "azar_match_code": "LF370"
+  "azar_match_code": "LF370",
+  "cost_euro": 2.5
  },
  {
   "code": "LF373",
@@ -571,7 +611,8 @@
   "image_file": "images/LF373.jpg",
   "azar_weight": "0.040gr",
   "azar_selected": false,
-  "azar_match_code": "LF373"
+  "azar_match_code": "LF373",
+  "cost_euro": 3.85
  },
  {
   "code": "LF374",
@@ -585,7 +626,8 @@
   "image_file": "images/LF374.jpg",
   "azar_weight": "0.035gr",
   "azar_selected": false,
-  "azar_match_code": "LF374"
+  "azar_match_code": "LF374",
+  "cost_euro": 3.5
  },
  {
   "code": "LF377",
@@ -599,7 +641,8 @@
   "image_file": "images/LF377.jpg",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 6.1
  },
  {
   "code": "397A",
@@ -613,7 +656,8 @@
   "image_file": "images/397A.jpg",
   "azar_weight": "0.103gr",
   "azar_selected": true,
-  "azar_match_code": "397A"
+  "azar_match_code": "397A",
+  "cost_euro": 8.1
  },
  {
   "code": "395W",
@@ -627,7 +671,8 @@
   "image_file": "images/395W.jpg",
   "azar_weight": "0.065gr",
   "azar_selected": false,
-  "azar_match_code": "395W"
+  "azar_match_code": "395W",
+  "cost_euro": 5.8
  },
  {
   "code": "395B",
@@ -641,7 +686,8 @@
   "image_file": "images/395B.jpg",
   "azar_weight": "0.065gr",
   "azar_selected": false,
-  "azar_match_code": "395B"
+  "azar_match_code": "395B",
+  "cost_euro": 5.8
  },
  {
   "code": "ST11",
@@ -655,7 +701,8 @@
   "image_file": "images/ST11.png",
   "azar_weight": "0.210gr",
   "azar_selected": false,
-  "azar_match_code": "ST11"
+  "azar_match_code": "ST11",
+  "cost_euro": 7.15
  },
  {
   "code": "ST20",
@@ -669,7 +716,8 @@
   "image_file": "images/ST20.png",
   "azar_weight": "0.040gr",
   "azar_selected": false,
-  "azar_match_code": "ST20"
+  "azar_match_code": "ST20",
+  "cost_euro": 3.2
  },
  {
   "code": "ST25",
@@ -683,7 +731,8 @@
   "image_file": "images/ST25.png",
   "azar_weight": "0.060gr",
   "azar_selected": false,
-  "azar_match_code": "ST25"
+  "azar_match_code": "ST25",
+  "cost_euro": 3.95
  },
  {
   "code": "ST28",
@@ -697,7 +746,8 @@
   "image_file": "images/ST28.png",
   "azar_weight": "0.080gr",
   "azar_selected": false,
-  "azar_match_code": "ST28"
+  "azar_match_code": "ST28",
+  "cost_euro": 4.75
  },
  {
   "code": "ST27L",
@@ -711,7 +761,8 @@
   "image_file": "images/ST27L.png",
   "azar_weight": "0.110gr",
   "azar_selected": false,
-  "azar_match_code": "ST27L"
+  "azar_match_code": "ST27L",
+  "cost_euro": 4.75
  },
  {
   "code": "ST27R",
@@ -725,7 +776,8 @@
   "image_file": "images/ST27R.png",
   "azar_weight": "0.110gr",
   "azar_selected": false,
-  "azar_match_code": "ST27R"
+  "azar_match_code": "ST27R",
+  "cost_euro": 4.75
  },
  {
   "code": "ST37",
@@ -739,7 +791,8 @@
   "image_file": "images/ST37.png",
   "azar_weight": "0.085gr",
   "azar_selected": false,
-  "azar_match_code": "ST37"
+  "azar_match_code": "ST37",
+  "cost_euro": 4.4
  },
  {
   "code": "ST422",
@@ -753,7 +806,8 @@
   "image_file": "images/ST422.png",
   "azar_weight": "0.200gr",
   "azar_selected": false,
-  "azar_match_code": "ST422"
+  "azar_match_code": "ST422",
+  "cost_euro": 10.85
  },
  {
   "code": "ST433",
@@ -767,7 +821,8 @@
   "image_file": "images/ST433.png",
   "azar_weight": "0.330gr",
   "azar_selected": false,
-  "azar_match_code": "ST433"
+  "azar_match_code": "ST433",
+  "cost_euro": 18.7
  },
  {
   "code": "ST45X",
@@ -781,7 +836,8 @@
   "image_file": "images/ST45X.png",
   "azar_weight": "0.120gr",
   "azar_selected": false,
-  "azar_match_code": "ST45X"
+  "azar_match_code": "ST45X",
+  "cost_euro": 5.9
  },
  {
   "code": "ST91",
@@ -795,7 +851,8 @@
   "image_file": "images/ST91.png",
   "azar_weight": "0.065gr",
   "azar_selected": false,
-  "azar_match_code": "ST91"
+  "azar_match_code": "ST91",
+  "cost_euro": 4.45
  },
  {
   "code": "ST95",
@@ -809,7 +866,8 @@
   "image_file": "images/ST95.png",
   "azar_weight": "0.115gr",
   "azar_selected": false,
-  "azar_match_code": "ST95"
+  "azar_match_code": "ST95",
+  "cost_euro": 4.45
  },
  {
   "code": "AC07",
@@ -823,7 +881,8 @@
   "image_file": "images/AC07.png",
   "azar_weight": "0.330gr",
   "azar_selected": true,
-  "azar_match_code": "AC07"
+  "azar_match_code": "AC07",
+  "cost_euro": 14.75
  },
  {
   "code": "AC11",
@@ -837,7 +896,8 @@
   "image_file": "images/AC11.png",
   "azar_weight": "0.260gr",
   "azar_selected": true,
-  "azar_match_code": "AC11"
+  "azar_match_code": "AC11",
+  "cost_euro": 11.7
  },
  {
   "code": "AC25",
@@ -851,7 +911,8 @@
   "image_file": "images/AC25.png",
   "azar_weight": "0.060gr",
   "azar_selected": true,
-  "azar_match_code": "AC25"
+  "azar_match_code": "AC25",
+  "cost_euro": 5.45
  },
  {
   "code": "AC27L",
@@ -865,7 +926,8 @@
   "image_file": "images/AC27L.png",
   "azar_weight": "0.125gr",
   "azar_selected": true,
-  "azar_match_code": "AC27L"
+  "azar_match_code": "AC27L",
+  "cost_euro": 7.75
  },
  {
   "code": "AC27R",
@@ -879,7 +941,8 @@
   "image_file": "images/AC27R.png",
   "azar_weight": "0.125gr",
   "azar_selected": true,
-  "azar_match_code": "AC27R"
+  "azar_match_code": "AC27R",
+  "cost_euro": 7.75
  },
  {
   "code": "AC28",
@@ -893,7 +956,8 @@
   "image_file": "images/AC28.png",
   "azar_weight": "0.075gr",
   "azar_selected": true,
-  "azar_match_code": "AC28"
+  "azar_match_code": "AC28",
+  "cost_euro": 5.85
  },
  {
   "code": "AC37",
@@ -907,7 +971,8 @@
   "image_file": "images/AC37.png",
   "azar_weight": "0.080gr",
   "azar_selected": true,
-  "azar_match_code": "AC37"
+  "azar_match_code": "AC37",
+  "cost_euro": 5.35
  },
  {
   "code": "AC40",
@@ -921,7 +986,8 @@
   "image_file": "images/AC40.png",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 12
  },
  {
   "code": "AC45X",
@@ -935,7 +1001,8 @@
   "image_file": "images/AC45X.png",
   "azar_weight": "0.160gr",
   "azar_selected": true,
-  "azar_match_code": "AC45X"
+  "azar_match_code": "AC45X",
+  "cost_euro": 9.85
  },
  {
   "code": "AC43D",
@@ -949,7 +1016,8 @@
   "image_file": "images/AC43D.png",
   "azar_weight": "0.315gr",
   "azar_selected": true,
-  "azar_match_code": "AC43D"
+  "azar_match_code": "AC43D",
+  "cost_euro": 15.45
  },
  {
   "code": "AC75",
@@ -963,7 +1031,8 @@
   "image_file": "images/AC75.png",
   "azar_weight": "0.175gr",
   "azar_selected": true,
-  "azar_match_code": "AC75"
+  "azar_match_code": "AC75",
+  "cost_euro": 9.55
  },
  {
   "code": "AC91",
@@ -977,7 +1046,8 @@
   "image_file": "images/AC91.png",
   "azar_weight": "0.075gr",
   "azar_selected": true,
-  "azar_match_code": "AC91"
+  "azar_match_code": "AC91",
+  "cost_euro": 5.45
  },
  {
   "code": "AC95",
@@ -991,7 +1061,8 @@
   "image_file": "images/AC95.png",
   "azar_weight": "0.130gr",
   "azar_selected": true,
-  "azar_match_code": "AC95"
+  "azar_match_code": "AC95",
+  "cost_euro": 6.45
  },
  {
   "code": "AC49",
@@ -1005,7 +1076,8 @@
   "image_file": "images/AC49.png",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 9.25
  },
  {
   "code": "370",
@@ -1019,7 +1091,8 @@
   "image_file": "images/370.jpg",
   "azar_weight": "0.060gr",
   "azar_selected": true,
-  "azar_match_code": "370"
+  "azar_match_code": "370",
+  "cost_euro": 2.6
  },
  {
   "code": "372",
@@ -1033,7 +1106,8 @@
   "image_file": "images/372.jpg",
   "azar_weight": "0.070gr",
   "azar_selected": true,
-  "azar_match_code": "372"
+  "azar_match_code": "372",
+  "cost_euro": 3.1
  },
  {
   "code": "374",
@@ -1047,7 +1121,8 @@
   "image_file": "images/374.jpg",
   "azar_weight": "0.060gr",
   "azar_selected": false,
-  "azar_match_code": "374"
+  "azar_match_code": "374",
+  "cost_euro": 3.1
  },
  {
   "code": "302M",
@@ -1061,7 +1136,8 @@
   "image_file": "images/302M.jpg",
   "azar_weight": "0.260gr",
   "azar_selected": true,
-  "azar_match_code": "302M"
+  "azar_match_code": "302M",
+  "cost_euro": 9.1
  },
  {
   "code": "302W",
@@ -1075,7 +1151,8 @@
   "image_file": "images/302W.jpg",
   "azar_weight": "0.200gr",
   "azar_selected": true,
-  "azar_match_code": "302W"
+  "azar_match_code": "302W",
+  "cost_euro": 9.1
  },
  {
   "code": "379WRK",
@@ -1089,7 +1166,8 @@
   "image_file": "images/379WRK.jpg",
   "azar_weight": "0.270gr",
   "azar_selected": false,
-  "azar_match_code": "379WRK"
+  "azar_match_code": "379WRK",
+  "cost_euro": 11.75
  },
  {
   "code": "379 (Comfort)",
@@ -1103,7 +1181,8 @@
   "image_file": "images/379 (Comfort).png",
   "azar_weight": "0.270gr",
   "azar_selected": false,
-  "azar_match_code": "379COM"
+  "azar_match_code": "379COM",
+  "cost_euro": 11.75
  },
  {
   "code": "379 (Multisport)",
@@ -1117,7 +1196,8 @@
   "image_file": "images/379 (Multisport).png",
   "azar_weight": "0.270gr",
   "azar_selected": false,
-  "azar_match_code": "379MSP"
+  "azar_match_code": "379MSP",
+  "cost_euro": 11.75
  },
  {
   "code": "801",
@@ -1131,7 +1211,8 @@
   "image_file": "images/801.jpg",
   "azar_weight": "0.065gr",
   "azar_selected": false,
-  "azar_match_code": "801"
+  "azar_match_code": "801",
+  "cost_euro": 2.8
  },
  {
   "code": "804AT",
@@ -1145,7 +1226,8 @@
   "image_file": "images/804AT.jpg",
   "azar_weight": "0.80gr",
   "azar_selected": false,
-  "azar_match_code": "804AT"
+  "azar_match_code": "804AT",
+  "cost_euro": 3.2
  },
  {
   "code": "805AT",
@@ -1159,7 +1241,8 @@
   "image_file": "images/805AT.jpg",
   "azar_weight": "0.060gr",
   "azar_selected": false,
-  "azar_match_code": "805AT"
+  "azar_match_code": "805AT",
+  "cost_euro": 3
  },
  {
   "code": "806CB",
@@ -1173,7 +1256,8 @@
   "image_file": "images/806CB.png",
   "azar_weight": "0.37gr",
   "azar_selected": true,
-  "azar_match_code": "806CB"
+  "azar_match_code": "806CB",
+  "cost_euro": 2.3
  },
  {
   "code": "807CB",
@@ -1187,7 +1271,8 @@
   "image_file": "images/807CB.png",
   "azar_weight": "0.32gr",
   "azar_selected": true,
-  "azar_match_code": "807CB"
+  "azar_match_code": "807CB",
+  "cost_euro": 2.3
  },
  {
   "code": "808KT",
@@ -1201,7 +1286,8 @@
   "image_file": "images/808KT.jpg",
   "azar_weight": "0.102gr",
   "azar_selected": true,
-  "azar_match_code": "808KT"
+  "azar_match_code": "808KT",
+  "cost_euro": 4
  },
  {
   "code": "809PW",
@@ -1215,7 +1301,8 @@
   "image_file": "images/809PW.jpg",
   "azar_weight": "0.060gr",
   "azar_selected": false,
-  "azar_match_code": "809PW"
+  "azar_match_code": "809PW",
+  "cost_euro": 2.35
  },
  {
   "code": "250",
@@ -1229,7 +1316,8 @@
   "image_file": "images/250.jpg",
   "azar_weight": "0.095gr",
   "azar_selected": false,
-  "azar_match_code": "250"
+  "azar_match_code": "250",
+  "cost_euro": 6.6
  },
  {
   "code": "251",
@@ -1243,7 +1331,8 @@
   "image_file": "images/251.jpg",
   "azar_weight": "0.105gr",
   "azar_selected": false,
-  "azar_match_code": "251"
+  "azar_match_code": "251",
+  "cost_euro": 7.5
  },
  {
   "code": "350",
@@ -1257,7 +1346,8 @@
   "image_file": "images/350.jpg",
   "azar_weight": "0.170gr",
   "azar_selected": false,
-  "azar_match_code": "350"
+  "azar_match_code": "350",
+  "cost_euro": 8.65
  },
  {
   "code": "351",
@@ -1271,7 +1361,8 @@
   "image_file": "images/351.jpg",
   "azar_weight": "0.180gr",
   "azar_selected": false,
-  "azar_match_code": "351"
+  "azar_match_code": "351",
+  "cost_euro": 9.15
  },
  {
   "code": "SH776",
@@ -1285,7 +1376,8 @@
   "image_file": "images/SH776.png",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 42
  },
  {
   "code": "SH422",
@@ -1299,7 +1391,8 @@
   "image_file": "images/SH422.png",
   "azar_weight": "0.230gr",
   "azar_selected": true,
-  "azar_match_code": "SH422"
+  "azar_match_code": "SH422",
+  "cost_euro": 26.8
  },
  {
   "code": "SH423",
@@ -1313,7 +1406,8 @@
   "image_file": "images/SH423.png",
   "azar_weight": "",
   "azar_selected": true,
-  "azar_match_code": "SH423"
+  "azar_match_code": "SH423",
+  "cost_euro": 38.65
  },
  {
   "code": "SH333",
@@ -1327,7 +1421,8 @@
   "image_file": "images/SH333.png",
   "azar_weight": "0.315gr",
   "azar_selected": true,
-  "azar_match_code": "SH333"
+  "azar_match_code": "SH333",
+  "cost_euro": 15.3
  },
  {
   "code": "SH322",
@@ -1341,7 +1436,8 @@
   "image_file": "images/SH322.png",
   "azar_weight": "0.110gr",
   "azar_selected": true,
-  "azar_match_code": "SH322"
+  "azar_match_code": "SH322",
+  "cost_euro": 17.05
  },
  {
   "code": "621B",
@@ -1355,7 +1451,8 @@
   "image_file": "images/621B.png",
   "azar_weight": "80gr",
   "azar_selected": false,
-  "azar_match_code": "621B"
+  "azar_match_code": "621B",
+  "cost_euro": 7.65
  },
  {
   "code": "213CTS",
@@ -1369,7 +1466,8 @@
   "image_file": "images/213CTS.png",
   "azar_weight": "0.045gr",
   "azar_selected": true,
-  "azar_match_code": "213CTS"
+  "azar_match_code": "213CTS",
+  "cost_euro": 11.75
  },
  {
   "code": "305",
@@ -1383,7 +1481,8 @@
   "image_file": "images/305.png",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": "305"
+  "azar_match_code": "305",
+  "cost_euro": 12
  },
  {
   "code": "SC25",
@@ -1397,7 +1496,8 @@
   "image_file": "images/SC25.png",
   "azar_weight": "0.100gr",
   "azar_selected": false,
-  "azar_match_code": "SC25"
+  "azar_match_code": "SC25",
+  "cost_euro": 10.65
  },
  {
   "code": "SC35L",
@@ -1411,7 +1511,8 @@
   "image_file": "images/SC35L.png",
   "azar_weight": "0.115gr",
   "azar_selected": false,
-  "azar_match_code": "SC35L"
+  "azar_match_code": "SC35L",
+  "cost_euro": 12.75
  },
  {
   "code": "SC35R",
@@ -1425,7 +1526,8 @@
   "image_file": "images/SC35R.png",
   "azar_weight": "0.115gr",
   "azar_selected": false,
-  "azar_match_code": "SC35R"
+  "azar_match_code": "SC35R",
+  "cost_euro": 12.75
  },
  {
   "code": "SC422",
@@ -1439,7 +1541,8 @@
   "image_file": "images/SC422.png",
   "azar_weight": "0.140gr",
   "azar_selected": false,
-  "azar_match_code": "SC422"
+  "azar_match_code": "SC422",
+  "cost_euro": 20.05
  },
  {
   "code": "SC39",
@@ -1453,7 +1556,8 @@
   "image_file": "images/SC39.png",
   "azar_weight": "0.160gr",
   "azar_selected": false,
-  "azar_match_code": "SC39"
+  "azar_match_code": "SC39",
+  "cost_euro": 24
  },
  {
   "code": "SC95",
@@ -1467,7 +1571,8 @@
   "image_file": "images/SC95.png",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 12.75
  },
  {
   "code": "SC34+",
@@ -1481,7 +1586,8 @@
   "image_file": "images/SC34+.png",
   "azar_weight": "",
   "azar_selected": false,
-  "azar_match_code": null
+  "azar_match_code": null,
+  "cost_euro": 20.05
  },
  {
   "code": "59L",
@@ -1495,7 +1601,8 @@
   "image_file": "images/59L.jpg",
   "azar_weight": "",
   "azar_selected": true,
-  "azar_match_code": "SH59L/R"
+  "azar_match_code": "SH59L/R",
+  "cost_euro": 19.8
  },
  {
   "code": "59R",
@@ -1509,7 +1616,8 @@
   "image_file": "images/59R.jpg",
   "azar_weight": "",
   "azar_selected": true,
-  "azar_match_code": "SH59L/R"
+  "azar_match_code": "SH59L/R",
+  "cost_euro": 19.8
  },
  {
   "code": "59D",
@@ -1523,6 +1631,7 @@
   "image_file": "images/59D.jpg",
   "azar_weight": "",
   "azar_selected": true,
-  "azar_match_code": "SH59D"
+  "azar_match_code": "SH59D",
+  "cost_euro": 24.8
  }
 ]
